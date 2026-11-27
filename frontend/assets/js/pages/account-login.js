@@ -76,6 +76,10 @@ forms.register.addEventListener('submit', async (e) => {
     fail(new Error('The passwords did not match.'));
     return;
   }
+  if (password.length < 12 || !/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9]).+$/.test(password)) {
+    fail(new Error('Password must be at least 12 characters, with upper and lower case, a number and a symbol.'));
+    return;
+  }
   try {
     const data = await api('/api/accounts/register', {
       method: 'POST',

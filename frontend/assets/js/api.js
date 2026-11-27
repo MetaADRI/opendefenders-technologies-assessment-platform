@@ -139,7 +139,11 @@ export async function api(path, { method = 'GET', body, token, admin, candidate,
   let data = {};
   try { data = text ? JSON.parse(text) : {}; } catch { data = { raw: text }; }
   if (!res.ok) {
-    const err = new Error(data.error || `Request failed (${res.status})`);
+    const issues = Array.isArray(data.issues)
+      ? [...new Set(data.issues.map((issue) => issue.message).filter(Boolean))]
+      : [];
+    const message = issues.length ? issues.join(' ') : data.error || `Request failed (${res.status})`;
+    const err = new Error(message);
     err.status = res.status;
     err.data = data;
     throw err;

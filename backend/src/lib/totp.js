@@ -1,4 +1,4 @@
-import { createCipheriv, createDecipheriv, createHash, randomBytes, timingSafeEqual } from 'node:crypto';
+import { createCipheriv, createDecipheriv, createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import { config } from '../config.js';
 
 const ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
@@ -53,7 +53,7 @@ export function totpCode(secret, counter) {
   const key = base32Decode(secret);
   const message = Buffer.alloc(8);
   message.writeBigUInt64BE(BigInt(counter));
-  const digest = createHash('sha1').update(key).update(message).digest();
+  const digest = createHmac('sha1', key).update(message).digest();
   const offset = digest[digest.length - 1] & 15;
   const binary = ((digest[offset] & 127) << 24)
     | ((digest[offset + 1] & 255) << 16)
