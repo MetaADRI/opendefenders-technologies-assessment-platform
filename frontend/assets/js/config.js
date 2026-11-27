@@ -1,6 +1,6 @@
 /**
  * The only file to edit per environment.
  * Local: http://localhost:4000
- * Render: https://your-service.onrender.com
+ * Render: https://opendefenders-technologies-assessment.onrender.com
  */
-export const API_BASE = 'http://localhost:4000';
+export const API_BASE = 'https://opendefenders-technologies-assessment.onrender.com';
