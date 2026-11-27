@@ -32,8 +32,7 @@ function renderSections(sections) {
     const seconds = Number(s.time_per_question_sec);
     const time = seconds % 60 ? `${Math.floor(seconds / 60)} min ${seconds % 60} sec` : `${seconds / 60} min`;
     const rule = s.choose_n ? `Choose any ${s.choose_n}` : s.type === 'essay' ? 'Optional' : 'All compulsory';
-    const markableQuestions = s.choose_n ? Math.min(Number(s.questions), Number(s.choose_n)) : Number(s.questions);
-    const marks = Number(s.marks_per_question) * markableQuestions;
+    const marks = Number(s.max_marks) || 0;
     return `<div class="card flat" style="padding:1rem">
       <div class="row between"><span class="badge">Section ${escapeHtml(s.code)}</span><span class="small muted">${marks} marks</span></div>
       <h3 style="margin:.55rem 0 .2rem;font-size:1rem">${escapeHtml(sectionLabel[s.type] || s.type)}</h3>

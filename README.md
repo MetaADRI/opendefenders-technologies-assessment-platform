@@ -22,6 +22,7 @@ The full product contract is in [SPEC.md](SPEC.md); implementation choices are i
 /db/001_init.sql       original schema (auto-migrated on start)
 /db/003_accounts_and_results.sql  additive accounts/results schema (auto-migrated on start)
 /db/004_claim_codes_and_reviews.sql  additive claim-code and review-request schema (auto-migrated on start)
+/db/006_introduction_it_binary_assessment.sql  additive, unpublished Session 1 assessment seed
 normalise-ransomware-marks.sql    opt-in data fix for databases created before the 1-mark change
 render.yaml            Render blueprint
 ```
@@ -101,6 +102,8 @@ Useful scripts (all in `backend/`):
 5. Add or edit questions and reorder them with the arrow buttons. Question numbers are global within the test.
 6. Publish the test. It now appears on the candidate tests page.
 7. Keep `admin/dashboard.html` open during the exam. Approve requests as they arrive.
+
+The **Introduction to IT: How Computers Work & Binary** Session 1 assessment is also added automatically as an unpublished draft by database migration `006_introduction_it_binary_assessment.sql`. It has 10 timed MCQs, 15 compulsory written questions (typed matching/categorisation, eight binary conversions, and three short responses), and one optional extension challenge. The compulsory sections total 50 marks; the extension is worth 2. It follows the supplied Session 1 topic outline; the original paper exam was not included, so exact wording equivalence still needs review against that paper. Review the draft in **Tests** before publishing it.
 
 ### Candidate accounts and results
 

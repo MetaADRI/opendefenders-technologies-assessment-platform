@@ -74,11 +74,7 @@ export function candidateRouter(db) {
   router.get('/attempts/:id/instructions', auth, ah(async (req, res) => {
     const a = req.attempt;
     const sections = await getAttemptSections(db, a.id);
-    const totalMarks = sections.reduce((sum, s) => {
-      const count = Number(s.question_count) || 0;
-      const selected = s.choose_n == null ? count : Math.min(count, Number(s.choose_n) || 0);
-      return sum + Number(s.marks_per_question) * selected;
-    }, 0);
+    const totalMarks = sections.reduce((sum, s) => sum + Number(s.max_marks || 0), 0);
     const maxSeconds = sections.reduce((sum, s) => {
       const count = Number(s.question_count) || 0;
       const selected = s.choose_n == null ? count : Math.min(count, Number(s.choose_n) || 0);
@@ -90,7 +86,7 @@ export function candidateRouter(db) {
       sections: sections.map((s) => ({
         code: s.code, title: s.title, type: s.type, questions: Number(s.question_count),
         time_per_question_sec: Number(s.time_per_question_sec), choose_n: s.choose_n,
-        mandatory: s.mandatory, marks_per_question: Number(s.marks_per_question),
+        mandatory: s.mandatory, marks_per_question: Number(s.marks_per_question), max_marks: Number(s.max_marks || 0),
         max_words: a.settings?.max_words?.[s.type] ?? null,
       })),
       total_marks: totalMarks,

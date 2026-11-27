@@ -226,6 +226,7 @@ Neon Postgres (pooled connection string with `sslmode=require`); Render web serv
 
 - Draft "Ransomware Defence Practitioner Assessment" with Sections A/B/C, the course description, default instructions, and 60 ransomware assessment questions.
 - Draft "Demo Test" with 5 sample MCQs and 2 sample short questions.
+- Draft "Introduction to IT: How Computers Work & Binary" added by migration `006_introduction_it_binary_assessment.sql`, with timed MCQs, typed matching/categorisation, binary conversions, short responses and an optional extension item. It follows the user-supplied Session 1 prompt; the referenced paper exam is not included in this repository.
 
 ## 17. Known limitations
 

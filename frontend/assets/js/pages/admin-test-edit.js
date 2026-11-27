@@ -24,9 +24,12 @@ function computeMaxDuration(sections) {
 
 function totalMarks() {
   return state.sections.reduce((sum, section) => {
-    const count = Number(section.question_count) || 0;
-    const selected = section.choose_n == null ? count : Math.min(count, Number(section.choose_n) || 0);
-    return sum + selected * Number(section.marks_per_question || 0);
+    const questionMarks = state.questions
+      .filter((question) => question.section_id === section.id)
+      .map((question) => Number(question.effective_marks) || 0)
+      .sort((a, b) => b - a);
+    const selected = section.choose_n == null ? questionMarks.length : Math.min(questionMarks.length, Number(section.choose_n) || 0);
+    return sum + questionMarks.slice(0, selected).reduce((sectionTotal, marks) => sectionTotal + marks, 0);
   }, 0);
 }
 

@@ -86,7 +86,13 @@ export async function expireAllOverdue(db) {
 
 export async function getAttemptSections(db, attemptId) {
   const { rows } = await db.query(
-    `select s.*, (select count(*)::int from questions q where q.section_id = s.id) as question_count
+    `select s.*,
+            (select count(*)::int from questions q where q.section_id = s.id) as question_count,
+            (select coalesce(sum(selected.mark), 0)::numeric
+               from (select coalesce(q.marks, s.marks_per_question) as mark,
+                            row_number() over (order by coalesce(q.marks, s.marks_per_question) desc, q.number) as rn
+                       from questions q where q.section_id = s.id) selected
+              where s.choose_n is null or selected.rn <= s.choose_n) as max_marks
        from sections s
       where s.test_id = (select test_id from attempts where id = $1)
       order by s.position, s.code`,

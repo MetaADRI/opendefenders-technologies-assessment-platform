@@ -307,13 +307,15 @@ function renderIndex(data) {
     const typeName = { short: 'Short answer', essay: 'Essay' }[section.type] || section.type;
     const seconds = Number(section.time_per_question_sec);
     const perQuestion = seconds % 60 ? `${Math.floor(seconds / 60)} min ${seconds % 60} sec` : `${seconds / 60} min`;
+    const questionMarks = [...new Set(section.questions.map((q) => Number(q.marks)))];
+    const marksLabel = questionMarks.length > 1 ? 'Marks vary' : `${questionMarks[0] ?? section.marks_per_question} marks each`;
 
     block.innerHTML = `
       <div class="section-head">
         <span class="badge">Section ${escapeHtml(section.code)}</span>
         <h3>${escapeHtml(typeName)}</h3>
         <span class="badge grey">${perQuestion} each</span>
-        <span class="badge grey">${section.marks_per_question} marks each</span>
+        <span class="badge grey">${marksLabel}</span>
         <span class="badge ${section.choose_n ? 'amber' : 'grey'}">${limitText}</span>
       </div>
       <p class="small muted">${section.submitted_count} of ${section.questions.length} questions finished. Question text stays hidden until you open it.</p>`;
