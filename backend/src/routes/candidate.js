@@ -332,7 +332,8 @@ export function candidateRouter(db) {
     const body = z.object({ question_id: z.string().uuid(), option_id: z.string().uuid() }).parse(req.body);
 
     const { rows } = await db.query(
-      `select aq.*, q.test_id, s.type, s.id as section_id
+      `select aq.*, q.test_id, s.type, s.id as section_id,
+              coalesce(q.marks, s.marks_per_question) as max_marks
          from attempt_questions aq
          join questions q on q.id = aq.question_id
          join sections s on s.id = q.section_id
@@ -357,9 +358,9 @@ export function candidateRouter(db) {
     if (!opt[0]) throw new ApiError(422, 'That option does not belong to this question.');
 
     await db.query(
-      `insert into answers (attempt_id, question_id, option_id, submitted_at)
-       values ($1, $2, $3, now())`,
-      [a.id, body.question_id, body.option_id],
+      `insert into answers (attempt_id, question_id, option_id, max_marks, submitted_at)
+       values ($1, $2, $3, $4, now())`,
+      [a.id, body.question_id, body.option_id, atq.max_marks],
     );
     await db.query(`update attempt_questions set status = 'answered' where id = $1`, [atq.id]);
     await logEvent(db, a.id, 'question_answered', { question_id: body.question_id });
@@ -525,8 +526,9 @@ export function candidateRouter(db) {
     assertStatus(a, 'in_progress');
     await expireOverdue(db, a.id);
     const { rows } = await db.query(
-      `select aq.*, s.type from attempt_questions aq join questions q on q.id = aq.question_id
-        join sections s on s.id = q.section_id
+      `select aq.*, s.type, coalesce(q.marks, s.marks_per_question) as max_marks
+         from attempt_questions aq join questions q on q.id = aq.question_id
+         join sections s on s.id = q.section_id
         where aq.attempt_id = $1 and aq.question_id = $2 and s.type <> 'mcq'`,
       [a.id, req.params.qid],
     );
@@ -541,10 +543,11 @@ export function candidateRouter(db) {
       throw new ApiError(422, `Keep your answer to ${maxWords} words or fewer.`, { max_words: Number(maxWords) });
     }
     await db.query(
-      `insert into answers (attempt_id, question_id, text_answer)
-       values ($1, $2, $3)
-       on conflict (attempt_id, question_id) do update set text_answer = excluded.text_answer`,
-      [a.id, req.params.qid, text],
+      `insert into answers (attempt_id, question_id, text_answer, max_marks)
+       values ($1, $2, $3, $4)
+       on conflict (attempt_id, question_id) do update
+         set text_answer = excluded.text_answer, max_marks = coalesce(answers.max_marks, $4)`,
+      [a.id, req.params.qid, text, atq.max_marks],
     );
     res.json({ ok: true, saved_at: now.toISOString(), chars: text.length, words: answerWordCount(text) });
   }));
@@ -553,8 +556,9 @@ export function candidateRouter(db) {
     const a = req.attempt;
     assertStatus(a, 'in_progress');
     const { rows } = await db.query(
-      `select aq.*, s.type from attempt_questions aq join questions q on q.id = aq.question_id
-        join sections s on s.id = q.section_id
+      `select aq.*, s.type, coalesce(q.marks, s.marks_per_question) as max_marks
+         from attempt_questions aq join questions q on q.id = aq.question_id
+         join sections s on s.id = q.section_id
         where aq.attempt_id = $1 and aq.question_id = $2`,
       [a.id, req.params.qid],
     );
@@ -576,13 +580,14 @@ export function candidateRouter(db) {
     const text = late ? String(draft.rows[0]?.text_answer || '') : submittedText;
 
     await db.query(
-      `insert into answers (attempt_id, question_id, text_answer, submitted_at, auto_submitted)
-       values ($1, $2, $3, now(), $4)
+      `insert into answers (attempt_id, question_id, text_answer, max_marks, submitted_at, auto_submitted)
+       values ($1, $2, $3, $4, now(), $5)
        on conflict (attempt_id, question_id) do update
          set text_answer = excluded.text_answer,
+             max_marks = coalesce(answers.max_marks, $4),
              submitted_at = now(),
              auto_submitted = excluded.auto_submitted`,
-      [a.id, req.params.qid, text, late],
+      [a.id, req.params.qid, text, atq.max_marks, late],
     );
     await db.query(
       `update attempt_questions set status = $2 where id = $1`,

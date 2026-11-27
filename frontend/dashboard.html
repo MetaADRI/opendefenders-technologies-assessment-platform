@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>My assessments · AssessHub</title>
+  <link rel="icon" href="assets/img/brand-mark.png">
+  <link rel="stylesheet" href="assets/css/theme.css">
+  <link rel="stylesheet" href="assets/css/effects.css">
+  <link rel="stylesheet" href="assets/css/account.css">
+  <script type="module" src="assets/js/theme.js"></script>
+  <script type="module" src="assets/js/effects.js"></script>
+  <script type="module" src="assets/js/audio.js"></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="index.html"><img class="brand-mark" src="assets/img/brand-mark.png" alt=""><span class="brand-copy"><strong>OpenDefenders</strong><span>Assessment platform</span></span></a>
+      <div class="header-actions">
+        <button class="icon-btn" type="button" data-theme-toggle aria-label="Toggle theme"></button>
+        <button class="icon-btn" type="button" data-sound-toggle aria-pressed="true"></button>
+        <button class="icon-btn" type="button" data-effects-toggle aria-pressed="true"></button>
+        <button class="btn sm ghost" type="button" id="signout">Sign out</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="page container">
+    <div class="page-head">
+      <div>
+        <span class="badge green"><span class="dot"></span>Account</span>
+        <h1>My assessments</h1>
+        <p class="small muted" id="welcome">Loading…</p>
+      </div>
+      <a class="btn secondary" href="tests.html">Browse tests</a>
+    </div>
+
+    <section class="card section-card">
+      <div class="card-head"><h2>Available now</h2><span class="small muted">Starting creates a private attempt session.</span></div>
+      <div class="grid three" id="tests"><div class="empty-sm">Loading…</div></div>
+    </section>
+
+    <section class="card section-card">
+      <div class="card-head">
+        <h2>My attempts</h2>
+        <button class="btn ghost sm" type="button" id="refresh">Refresh</button>
+      </div>
+      <div id="attempts"><div class="empty-sm">Loading…</div></div>
+    </section>
+
+    <section class="card section-card">
+      <div class="card-head"><h2>Performance snapshot</h2><span class="small muted">Released results only</span></div>
+      <div class="grid two" id="snapshot"><div class="empty-sm">Loading…</div></div>
+    </section>
+
+    <section class="card section-card">
+      <div class="card-head"><h2>Leadership scoreboard</h2><span class="badge grey">Anonymous</span></div>
+      <div id="leaderboard"><div class="empty-sm">Loading…</div></div>
+    </section>
+  </main>
+
+  <script type="module" src="assets/js/pages/dashboard.js"></script>
+</body>
+</html>

@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Sign in · AssessHub</title>
+  <link rel="icon" href="../assets/img/brand-mark.png">
+  <link rel="stylesheet" href="../assets/css/theme.css">
+  <link rel="stylesheet" href="../assets/css/effects.css">
+  <link rel="stylesheet" href="../assets/css/account.css">
+  <script type="module" src="../assets/js/theme.js"></script>
+  <script type="module" src="../assets/js/effects.js"></script>
+  <script type="module" src="../assets/js/audio.js"></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="../index.html"><img class="brand-mark" src="../assets/img/brand-mark.png" alt=""><span class="brand-copy"><strong>OpenDefenders</strong><span>Assessment platform</span></span></a>
+      <div class="header-actions">
+        <button class="icon-btn" type="button" data-theme-toggle aria-label="Toggle theme"></button>
+        <button class="icon-btn" type="button" data-sound-toggle aria-pressed="true"></button>
+        <button class="icon-btn" type="button" data-effects-toggle aria-pressed="true"></button>
+        <a class="btn sm secondary" href="../index.html">Home</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="page container narrow" style="padding-top:2.5rem">
+    <section class="card" aria-labelledby="auth-title">
+      <div class="card-head">
+        <div>
+          <span class="badge"><span class="dot"></span>Candidate account</span>
+          <h1 id="auth-title" style="margin-top:.6rem">Your results, in one place</h1>
+          <p class="small muted">Sign in to start an assessment, track marking, and print released reports.</p>
+        </div>
+      </div>
+
+      <div class="tabs" role="tablist" aria-label="Account actions">
+        <button class="tab active" type="button" role="tab" aria-selected="true" data-tab="login">Sign in</button>
+        <button class="tab" type="button" role="tab" aria-selected="false" data-tab="register">Create account</button>
+        <button class="tab" type="button" role="tab" aria-selected="false" data-tab="attempted">I attempted a test before</button>
+      </div>
+
+      <form id="login-form" class="auth-form" autocomplete="on">
+        <div class="field"><label for="login-email">Email</label><input type="email" id="login-email" autocomplete="username" maxlength="200" required></div>
+        <div class="field"><label for="login-password">Password</label><input type="password" id="login-password" autocomplete="current-password" minlength="12" required></div>
+        <div class="btn-row">
+          <button class="btn" type="submit">Sign in</button>
+          <button class="btn ghost" type="button" id="show-recover">Recover existing account</button>
+        </div>
+      </form>
+
+      <form id="register-form" class="auth-form hide" autocomplete="on">
+        <div class="grid two">
+          <div class="field"><label for="reg-name">Full name</label><input type="text" id="reg-name" autocomplete="name" maxlength="120" required></div>
+          <div class="field"><label for="reg-email">Email</label><input type="email" id="reg-email" autocomplete="email" maxlength="200" required></div>
+          <div class="field"><label for="reg-org">Organisation <span class="muted">(optional)</span></label><input type="text" id="reg-org" autocomplete="organization" maxlength="160"></div>
+          <div class="field"><label for="reg-country">Country <span class="muted">(optional)</span></label><input type="text" id="reg-country" autocomplete="country-name" maxlength="80"></div>
+        </div>
+        <div class="field"><label for="reg-password">Password</label><input type="password" id="reg-password" autocomplete="new-password" minlength="12" required><span class="small muted">At least 12 characters, with upper and lower case, a number and a symbol.</span></div>
+        <div class="field"><label for="reg-confirm">Repeat password</label><input type="password" id="reg-confirm" autocomplete="new-password" minlength="12" required></div>
+        <button class="btn" type="submit">Create account</button>
+      </form>
+
+      <form id="attempted-form" class="auth-form hide">
+        <p class="small muted">Enter the email used for your assessment. We only check whether previous attempts exist — no results are shown here.</p>
+        <div class="field"><label for="attempt-email">Email used for the test</label><input type="email" id="attempt-email" autocomplete="email" maxlength="200" required></div>
+        <button class="btn" type="submit">Check attempts</button>
+      </form>
+
+      <form id="claim-form" class="auth-form hide" autocomplete="on">
+        <p class="small muted">Previous attempts were found. Ask the administrator for a one-time code, then create your password to claim them.</p>
+        <div class="field"><label for="claim-email">Email</label><input type="text" id="claim-email" readonly></div>
+        <div class="grid two">
+          <div class="field"><label for="claim-name">Full name</label><input type="text" id="claim-name" autocomplete="name" maxlength="120" required></div>
+          <div class="field"><label for="claim-code">Admin code</label><input type="text" id="claim-code" maxlength="200" required></div>
+          <div class="field"><label for="claim-org">Organisation <span class="muted">(optional)</span></label><input type="text" id="claim-org" autocomplete="organization" maxlength="160"></div>
+          <div class="field"><label for="claim-country">Country <span class="muted">(optional)</span></label><input type="text" id="claim-country" autocomplete="country-name" maxlength="80"></div>
+        </div>
+        <div class="field"><label for="claim-password">New password</label><input type="password" id="claim-password" autocomplete="new-password" minlength="12" required></div>
+        <div class="field"><label for="claim-confirm">Repeat new password</label><input type="password" id="claim-confirm" autocomplete="new-password" minlength="12" required></div>
+        <div class="btn-row">
+          <button class="btn" type="submit">Claim attempts and continue</button>
+          <button class="btn ghost" type="button" id="claim-back">Start over</button>
+        </div>
+      </form>
+
+      <form id="recover-form" class="auth-form hide">
+        <p class="small muted">Recovery codes are issued by the administrator. Enter the code with your email to set a new password. If you do not have one, use the request button; an administrator will review it.</p>
+        <div class="field"><label for="rec-email">Email</label><input type="email" id="rec-email" autocomplete="email" maxlength="200" required></div>
+        <div class="field"><label for="rec-code">Recovery code</label><input type="text" id="rec-code" maxlength="200" required></div>
+        <div class="field"><label for="rec-password">New password</label><input type="password" id="rec-password" autocomplete="new-password" minlength="12" required></div>
+        <div class="field"><label for="rec-confirm">Repeat new password</label><input type="password" id="rec-confirm" autocomplete="new-password" minlength="12" required></div>
+        <div class="btn-row">
+          <button class="btn" type="submit">Set new password</button>
+          <button class="btn secondary" type="button" id="request-code">Request a code</button>
+          <button class="btn ghost" type="button" id="recover-back">Back to sign in</button>
+        </div>
+      </form>
+
+      <p class="field-error hide" id="auth-error" role="alert"></p>
+      <p class="small muted" id="auth-message" role="status"></p>
+    </section>
+  </main>
+
+  <script type="module" src="../assets/js/pages/account-login.js"></script>
+</body>
+</html>

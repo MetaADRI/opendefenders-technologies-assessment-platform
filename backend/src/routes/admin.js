@@ -5,6 +5,7 @@ import { z } from 'zod';
 import { config } from '../config.js';
 import { ah, ApiError } from '../lib/http.js';
 import { signAdminToken, requireAdmin } from '../middleware/auth.js';
+import { generateToken, hashToken } from '../lib/crypto.js';
 import { parseImportData } from '../lib/import.js';
 import { recomputeScores } from '../services/scoring.js';
 import { computeMaxDuration } from '../lib/rules.js';
@@ -31,6 +32,13 @@ const settingsSchema = z.object({
     essay: z.coerce.number().int().min(1).max(2000).optional(),
   }).optional(),
   overall_duration_minutes: z.coerce.number().int().min(1).max(24 * 60).optional(),
+  show_answer_keys: z.boolean().optional(),
+});
+
+const claimCodeSchema = z.object({ email: z.string().trim().email().max(200) });
+const resolveReviewSchema = z.object({
+  status: z.enum(['resolved', 'rejected']),
+  response: z.string().trim().max(4000).default(''),
 });
 
 function audit(db, action, attemptId = null, meta = {}) {
@@ -76,8 +84,20 @@ export function adminRouter(db) {
          count(*) filter (where status = 'requested')::int as pending,
          count(*) filter (where status in ('in_progress','blocked_refresh'))::int as active,
          count(*) filter (where status = 'submitted')::int as submitted,
-         count(*) filter (where status = 'submitted' and finished_at::date = current_date)::int as submitted_today
-       from attempts`,
+          count(*) filter (where status = 'submitted' and finished_at::date = current_date)::int as submitted_today,
+          count(*)::int as total_attempts,
+          count(*) filter (where results_released)::int as released,
+          count(*) filter (where status in ('submitted','expired') and exists (
+            select 1 from answers an
+             join questions q on q.id = an.question_id
+             join sections s on s.id = q.section_id
+            where an.attempt_id = attempts.id and s.type <> 'mcq'
+              and an.submitted_at is not null and an.score is null
+          ))::int as pending_grading
+        from attempts`,
+    );
+    const candidateCounts = await db.query(
+      `select count(*)::int as candidates from candidates`,
     );
     const tests = await db.query(
       `select count(*) filter (where status = 'published')::int as published, count(*)::int as total from tests`,
@@ -98,7 +118,7 @@ export function adminRouter(db) {
         order by a.requested_at desc limit 100`,
     );
     res.json({
-      counts: { ...counts.rows[0], ...tests.rows[0] },
+      counts: { ...counts.rows[0], ...tests.rows[0], ...candidateCounts.rows[0] },
       pending: pending.rows,
       live: live.rows,
       server_now: Date.now(),
@@ -595,8 +615,12 @@ export function adminRouter(db) {
 
   router.get('/admin/attempts/:id', ah(async (req, res) => {
     const attempt = await db.query(
-      `select a.*, t.name as test_name, t.instructions_md, t.settings
-         from attempts a join tests t on t.id = a.test_id where a.id = $1`,
+      `select a.*, t.name as test_name, t.instructions_md, t.settings,
+              c.email as candidate_email
+          from attempts a
+          join tests t on t.id = a.test_id
+          left join candidates c on c.id = a.candidate_id
+         where a.id = $1`,
       [req.params.id],
     );
     if (!attempt.rows[0]) throw new ApiError(404, 'Attempt not found.');
@@ -639,6 +663,16 @@ export function adminRouter(db) {
       `select id, status, requested_at from attempts where supersedes_attempt_id = $1 order by requested_at desc limit 1`,
       [a.id],
     );
+    const reviewRequests = await db.query(
+      `select rr.id, rr.question_id, q.number as question_number,
+              left(q.prompt, 200) as question_prompt, rr.message, rr.status,
+              rr.response, rr.resolved_at, rr.created_at
+         from grade_review_requests rr
+         left join questions q on q.id = rr.question_id
+        where rr.attempt_id = $1
+        order by rr.created_at desc limit 100`,
+      [a.id],
+    );
     const optionCorrect = new Map(options.map((o) => [o.id, o.is_correct]));
     const section_scores = sections.rows.map((s) => {
       const owned = questions.rows.filter((q) => q.section_code === s.code);
@@ -669,6 +703,7 @@ export function adminRouter(db) {
       })),
       events: events.rows,
       rewrite: rewrite.rows[0] || null,
+      review_requests: reviewRequests.rows,
     });
   }));
 
@@ -686,8 +721,12 @@ export function adminRouter(db) {
       comment: z.string().max(4000).optional().default(''),
     }).parse(req.body);
     const { rows } = await db.query(
-      `select an.id, an.attempt_id, coalesce(q.marks, s.marks_per_question) as max_marks, s.type
-         from answers an join questions q on q.id = an.question_id join sections s on s.id = q.section_id
+      `select an.id, an.attempt_id, coalesce(q.marks, s.marks_per_question) as max_marks, s.type,
+              a.results_released
+         from answers an
+         join questions q on q.id = an.question_id
+         join sections s on s.id = q.section_id
+         join attempts a on a.id = an.attempt_id
         where an.id = $1`,
       [req.params.id],
     );
@@ -695,23 +734,70 @@ export function adminRouter(db) {
     if (!answer) throw new ApiError(404, 'Answer not found.');
     if (answer.type === 'mcq') throw new ApiError(422, 'Multiple-choice answers are scored automatically.');
     if (body.score > Number(answer.max_marks)) throw new ApiError(422, `Score cannot exceed ${answer.max_marks}.`);
-    await db.query(
-      `update answers set score = $2, marker_comment = $3, marked_at = now() where id = $1`,
-      [req.params.id, body.score, body.comment],
-    );
-    const totals = await recomputeScores(db, answer.attempt_id);
-    await audit(db, 'answer_marked', answer.attempt_id, { answer_id: answer.id, score: body.score });
+    const totals = await withTransaction(async (client) => {
+      const previous = await client.query(
+        'select score, marker_comment from answers where id = $1', [req.params.id],
+      );
+      await client.query(
+        `update answers set score = $2, marker_comment = $3, max_marks = coalesce(max_marks, $4), marked_at = now()
+          where id = $1`,
+        [req.params.id, body.score, body.comment, answer.max_marks],
+      );
+      const updated = await recomputeScores(client, answer.attempt_id);
+      await audit(client, 'answer_marked', answer.attempt_id, {
+        answer_id: answer.id,
+        from: previous.rows[0]?.score ?? null,
+        to: body.score,
+        comment_changed: (previous.rows[0]?.marker_comment || '') !== body.comment,
+        released: answer.results_released === true,
+      });
+      return updated;
+    });
     res.json({ ok: true, totals });
   }));
 
   router.post('/admin/attempts/:id/release', ah(async (req, res) => {
-    const released = z.boolean().parse(req.body?.released);
-    const { rows } = await db.query(
-      `update attempts set results_released = $2 where id = $1 returning id, results_released`,
-      [req.params.id, released],
-    );
-    if (!rows[0]) throw new ApiError(404, 'Attempt not found.');
-    res.json({ ok: true, ...rows[0] });
+    const body = z.object({
+      released: z.boolean(),
+      remarks: z.string().max(4000).optional().default(''),
+    }).parse(req.body);
+    const result = await withTransaction(async (client) => {
+      const before = await client.query(
+        'select status, results_released, release_remarks from attempts where id = $1 for update', [req.params.id],
+      );
+      if (!before.rows[0]) throw new ApiError(404, 'Attempt not found.');
+      if (body.released) {
+        if (!['submitted', 'expired'].includes(before.rows[0].status)) {
+          throw new ApiError(409, 'Only a submitted attempt can be released.');
+        }
+        const pending = await client.query(
+          `select count(*)::int as total from answers a
+             join questions q on q.id = a.question_id
+             join sections s on s.id = q.section_id
+            where a.attempt_id = $1 and s.type <> 'mcq'
+              and a.submitted_at is not null and a.score is null`,
+          [req.params.id],
+        );
+        if (pending.rows[0].total > 0) {
+          throw new ApiError(409, 'Mark all submitted written answers before releasing results.');
+        }
+        await recomputeScores(client, req.params.id);
+      }
+      const { rows } = await client.query(
+        `update attempts
+            set results_released = $2, release_remarks = $3,
+                released_at = case when $2 then coalesce(released_at, now()) else null end
+          where id = $1
+          returning id, results_released, release_remarks, released_at`,
+        [req.params.id, body.released, body.remarks],
+      );
+      await audit(client, body.released ? 'result_released' : 'result_withdrawn', req.params.id, {
+        remarks_changed: (before.rows[0].release_remarks || '') !== body.remarks,
+        released_at: rows[0].released_at,
+      });
+      return rows[0];
+    });
+    res.json({ ok: true, ...result });
   }));
 
   router.post('/admin/attempts/:id/cancel', ah(async (req, res) => {
@@ -762,6 +848,145 @@ export function adminRouter(db) {
       return true;
     });
     res.json({ ok: deleted });
+  }));
+
+  // ---------------- candidate accounts and secure linking ----------------
+  router.get('/admin/candidates', ah(async (req, res) => {
+    const q = String(req.query.q || '').trim().slice(0, 120);
+    const { rows } = await db.query(
+      `select c.id, c.email, c.full_name, c.organisation, c.country, c.status,
+              c.created_at, c.last_login_at,
+              (select count(*)::int from attempts a where a.candidate_id = c.id) as attempts,
+              (select count(*)::int from candidate_tokens t
+                where t.candidate_id = c.id and t.type = 'password_reset'
+                  and t.used_at is null and t.expires_at > now()) as pending_recovery
+         from candidates c
+        where $1 = '' or c.full_name ilike '%' || $1 || '%' or c.email ilike '%' || $1 || '%'
+        order by c.created_at desc limit 100`,
+      [q],
+    );
+    res.json({ candidates: rows });
+  }));
+
+  router.post('/admin/attempts/:id/link', ah(async (req, res) => {
+    const body = z.object({ candidate_id: z.string().uuid() }).parse(req.body);
+    const linked = await withTransaction(async (client) => {
+      const attempt = (await client.query(
+        'select id, status, candidate_id from attempts where id = $1 for update', [req.params.id],
+      )).rows[0];
+      if (!attempt) throw new ApiError(404, 'Attempt not found.');
+      if (!['submitted', 'expired'].includes(attempt.status)) {
+        throw new ApiError(409, 'Only a submitted or expired attempt can be linked.');
+      }
+      if (attempt.candidate_id) throw new ApiError(409, 'This attempt is already linked.');
+      const candidate = (await client.query('select id, email from candidates where id = $1', [body.candidate_id])).rows[0];
+      if (!candidate) throw new ApiError(404, 'Candidate not found.');
+      await client.query(
+        `update attempts set candidate_id = $2, linked_at = now(), link_method = 'admin'
+          where id = $1 and candidate_id is null`,
+        [attempt.id, candidate.id],
+      );
+      await audit(client, 'attempt_linked', attempt.id,
+        { candidate_id: candidate.id, method: 'admin', by: req.admin.sub });
+      return { attempt_id: attempt.id, candidate_id: candidate.id, candidate_email: candidate.email };
+    });
+    res.json({ ok: true, ...linked });
+  }));
+
+  router.post('/admin/candidates/:id/recovery-code', ah(async (req, res) => {
+    const candidate = (await db.query('select id, email from candidates where id = $1', [req.params.id])).rows[0];
+    if (!candidate) throw new ApiError(404, 'Candidate not found.');
+    const code = generateToken();
+    const minutes = Number.isFinite(config.recoveryTtlMinutes) && config.recoveryTtlMinutes > 0
+      ? config.recoveryTtlMinutes : 30;
+    await withTransaction(async (client) => {
+      const inserted = await client.query(
+        `insert into candidate_tokens (candidate_id, token_hash, type, expires_at, request_ip)
+         values ($1,$2,'password_reset', now() + ($3::numeric * interval '1 minute'), $4)
+         returning id`,
+        [candidate.id, hashToken(code), minutes, req.ip || null],
+      );
+      await client.query(
+        `update candidate_tokens set used_at = now()
+          where candidate_id = $1 and type = 'password_reset' and used_at is null and id <> $2`,
+        [candidate.id, inserted.rows[0].id],
+      );
+      await audit(client, 'recovery_code_issued', null,
+        { candidate_id: candidate.id, by: req.admin.sub, expires_in_minutes: minutes });
+    });
+    res.json({ ok: true, code, email: candidate.email, expires_in_minutes: minutes });
+  }));
+
+  router.post('/admin/attempt-claim-code', ah(async (req, res) => {
+    const body = claimCodeSchema.parse(req.body);
+    const email = body.email.trim().toLowerCase();
+    const attempts = await db.query(
+      `select count(*)::int as total from attempts
+        where candidate_id is null and status in ('submitted','expired') and lower(email) = $1`,
+      [email],
+    );
+    if (!Number(attempts.rows[0]?.total)) {
+      throw new ApiError(404, 'No unlinked attempts were found for that email.');
+    }
+    const existing = await db.query('select id from candidates where lower(email) = $1', [email]);
+    if (existing.rows[0]) {
+      throw new ApiError(409, 'An account already uses that email. Use a recovery code or link the attempt by ID.');
+    }
+    const code = generateToken();
+    const minutes = Number.isFinite(config.recoveryTtlMinutes) && config.recoveryTtlMinutes > 0
+      ? config.recoveryTtlMinutes : 30;
+    await db.query(
+      `insert into account_claim_codes (email, token_hash, created_by, expires_at)
+       values ($1,$2,$3, now() + ($4::numeric * interval '1 minute'))`,
+      [email, hashToken(code), req.admin.sub, minutes],
+    );
+    await audit(db, 'attempt_claim_code_issued', null,
+      { email, by: req.admin.sub, attempts: attempts.rows[0].total, expires_in_minutes: minutes });
+    res.json({ ok: true, code, email, expires_in_minutes: minutes });
+  }));
+
+  router.get('/admin/review-requests', ah(async (req, res) => {
+    const status = req.query.status === undefined ? 'open' : String(req.query.status);
+    const { rows } = await db.query(
+      `select rr.id, rr.attempt_id, rr.question_id, rr.message, rr.status, rr.response,
+              rr.created_at, rr.resolved_at,
+              q.number as question_number, left(q.prompt, 200) as question_prompt,
+              a.full_name, a.email, a.results_released, t.name as test_name,
+              c.email as candidate_email
+         from grade_review_requests rr
+         join attempts a on a.id = rr.attempt_id
+         join tests t on t.id = a.test_id
+         left join questions q on q.id = rr.question_id
+         left join candidates c on c.id = rr.candidate_id
+        where $1 = 'all' or rr.status = $1
+        order by rr.created_at asc limit 200`,
+      [status],
+    );
+    res.json({ requests: rows });
+  }));
+
+  router.post('/admin/review-requests/:id/resolve', ah(async (req, res) => {
+    const body = resolveReviewSchema.parse(req.body);
+    const updated = await withTransaction(async (client) => {
+      const { rows } = await client.query(
+        `update grade_review_requests
+            set status = $2, response = $3, resolved_at = now(),
+                resolved_by = $4, updated_at = now()
+          where id = $1 and status = 'open'
+          returning id, attempt_id, status, response, resolved_at`,
+         [req.params.id, body.status, body.response, req.admin.sub],
+       );
+      if (!rows[0]) {
+        const current = await client.query('select id from grade_review_requests where id = $1', [req.params.id]);
+        if (!current.rows[0]) throw new ApiError(404, 'Review request not found.');
+        throw new ApiError(409, 'This review request has already been resolved.');
+      }
+
+      await audit(client, 'review_request_resolved', rows[0].attempt_id,
+        { request_id: rows[0].id, status: rows[0].status, by: req.admin.sub });
+      return rows[0];
+    });
+    res.json({ ok: true, request: updated });
   }));
 
   return router;

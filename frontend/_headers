@@ -14,3 +14,12 @@
 
 /admin/*
   X-Robots-Tag: noindex
+
+/account/*
+  X-Robots-Tag: noindex
+
+/dashboard.html
+  X-Robots-Tag: noindex
+
+/result.html
+  X-Robots-Tag: noindex

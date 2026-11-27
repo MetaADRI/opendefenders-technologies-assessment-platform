@@ -1,5 +1,6 @@
 import { adminApi, escapeHtml, formatDate, toast } from '../api.js';
 import { initAdminPage } from '../admin-shared.js';
+import { icon } from '../icons.js';
 
 await initAdminPage('tests');
 
@@ -76,6 +77,7 @@ function fillSettings() {
   $('f-policy').value = settings.violation_policy || 'warn';
   $('f-limit').value = settings.violation_limit ?? 5;
   $('f-shuffle').checked = !!settings.shuffle_options;
+  $('f-answer-keys').checked = settings.show_answer_keys === true || settings.show_answer_keys === 'true';
 }
 
 $('publish-btn').addEventListener('click', async () => {
@@ -106,6 +108,7 @@ $('settings-form').addEventListener('submit', async (e) => {
           violation_policy: $('f-policy').value,
           violation_limit: Number($('f-limit').value) || 5,
           shuffle_options: $('f-shuffle').checked,
+          show_answer_keys: $('f-answer-keys').checked,
         },
       },
     });
@@ -153,7 +156,7 @@ function sectionRow(s, index) {
       </label>
       <div class="row-sub" style="margin-top:.2rem">${Number(s.question_count) || 0} questions</div>
     </div>
-    <button class="icon-btn remove" type="button" data-remove-section="${index}" title="Remove section" ${Number(s.question_count) ? 'disabled' : ''}>🗑</button>
+    <button class="icon-btn remove" type="button" data-remove-section="${index}" title="Remove section" ${Number(s.question_count) ? 'disabled' : ''}>${icon('trash')}</button>
   </div>`;
 }
 
@@ -238,7 +241,7 @@ function renderQuestions() {
     <thead><tr><th>#</th><th>Section</th><th>Question</th><th>Marks</th><th>Model answer</th><th style="text-align:right">Actions</th></tr></thead>
     <tbody>${state.questions.map((q, i) => {
       const options = q.options?.length
-        ? `<div class="q-options">${q.options.map((o) => `<span class="${o.is_correct ? 'correct' : ''}">${escapeHtml(o.label)}${o.is_correct ? '✓' : ''}</span> ${escapeHtml(o.text)}`).join(' · ')}</div>`
+        ? `<div class="q-options">${q.options.map((o) => `<span class="${o.is_correct ? 'correct' : ''}">${escapeHtml(o.label)}${o.is_correct ? icon('check') : ''}</span> ${escapeHtml(o.text)}`).join(' · ')}</div>`
         : '<span class="muted tiny">Written answer</span>';
       return `<tr>
         <td><strong>${q.number}</strong></td>
@@ -247,8 +250,8 @@ function renderQuestions() {
         <td>${q.effective_marks}</td>
         <td class="tiny muted">${q.model_answer ? 'Yes' : '—'}</td>
         <td><div class="table-actions">
-          <button class="btn sm ghost" type="button" data-up="${i}" title="Move up" ${i === 0 ? 'disabled' : ''}>↑</button>
-          <button class="btn sm ghost" type="button" data-down="${i}" title="Move down" ${i === state.questions.length - 1 ? 'disabled' : ''}>↓</button>
+          <button class="btn sm ghost" type="button" data-up="${i}" title="Move up" ${i === 0 ? 'disabled' : ''}>${icon('arrow-up')}</button>
+          <button class="btn sm ghost" type="button" data-down="${i}" title="Move down" ${i === state.questions.length - 1 ? 'disabled' : ''}>${icon('arrow-down')}</button>
           <button class="btn sm secondary" type="button" data-edit="${q.id}">Edit</button>
           <button class="btn sm ghost" type="button" data-delete="${q.id}">Delete</button>
         </div></td>
@@ -302,7 +305,7 @@ function addOptionRow(label, text, correct) {
     <input type="radio" name="correct-option" ${correct ? 'checked' : ''} aria-label="Mark option correct">
     <input type="text" class="opt-label" value="${escapeHtml(label || '')}" maxlength="1" style="max-width:52px;text-align:center" aria-label="Option letter">
     <input type="text" class="opt-text" value="${escapeHtml(text || '')}" placeholder="Option text" aria-label="Option text">
-    <button class="icon-btn" type="button" aria-label="Remove option">✕</button>`;
+    <button class="icon-btn" type="button" aria-label="Remove option">${icon('close')}</button>`;
   row.querySelector('button').addEventListener('click', () => {
     if ($('options-editor').children.length <= 2) return toast('Keep at least two options.', 'error');
     row.remove();

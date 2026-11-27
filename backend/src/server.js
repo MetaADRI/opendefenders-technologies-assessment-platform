@@ -3,11 +3,13 @@ import { getPool, closePool } from './db.js';
 import { runMigrations } from './migrate.js';
 import { createApp } from './app.js';
 import { expireAllOverdue } from './services/exam.js';
+import { recomputeStoredGrades } from './services/results.js';
 
 assertProductionConfig();
 
 const pool = getPool();
 await runMigrations(pool);
+await recomputeStoredGrades(pool);
 
 const app = createApp(pool);
 const server = app.listen(config.port, () => {

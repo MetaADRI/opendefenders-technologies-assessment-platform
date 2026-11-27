@@ -1,0 +1,33 @@
+.tabs { display: flex; gap: .35rem; flex-wrap: wrap; margin: 1.1rem 0 1rem; padding: .25rem; border: 1px solid var(--line); border-radius: 14px; background: var(--surface-2); }
+.tab { flex: 1 1 auto; border: 0; border-radius: 10px; padding: .6rem .9rem; cursor: pointer; background: transparent; color: var(--muted); font-weight: 600; }
+.tab.active { background: var(--surface-solid); color: var(--brand); box-shadow: var(--shadow-sm); }
+.auth-form { display: grid; gap: .85rem; }
+.auth-form .btn { justify-self: start; }
+.auth-form .btn-row { display: flex; gap: .6rem; flex-wrap: wrap; }
+.empty-sm { padding: 1.2rem; text-align: center; color: var(--muted); font-size: .88rem; }
+.donut-wrap { display: grid; place-items: center; gap: .8rem; text-align: center; }
+.score-donut { width: 150px; height: 150px; border-radius: 50%; display: grid; place-content: center; gap: .1rem; position: relative; }
+.score-donut::after { content: ''; position: absolute; inset: 22px; border-radius: 50%; background: var(--surface-solid); }
+.score-donut span, .score-donut small { position: relative; z-index: 1; }
+.score-donut span { font-size: 1.7rem; font-weight: 700; }
+.score-donut small { color: var(--muted); }
+.grade-bars { display: grid; gap: .65rem; align-content: start; }
+.grade-bar { display: grid; grid-template-columns: 54px 1fr 32px; align-items: center; gap: .6rem; }
+.bar-track { height: 9px; border-radius: 999px; background: var(--surface-2); overflow: hidden; }
+.bar-fill { height: 100%; border-radius: 999px; }
+.table-wrap tr.is-you { background: color-mix(in srgb, var(--brand) 8%, transparent); }
+.review-form { display: grid; gap: .8rem; margin: 1.3rem 0; padding: 1rem; border: 1px solid var(--line); border-radius: 14px; background: var(--surface-2); }
+.review-list { display: grid; gap: .6rem; }
+.review-item { padding: .8rem; border: 1px solid var(--line); border-radius: 12px; }
+.review-item p { margin: .3rem 0; }
+.report-head { display: flex; gap: 1rem; align-items: center; justify-content: space-between; flex-wrap: wrap; padding-bottom: 1rem; border-bottom: 2px solid var(--line); }
+.report-brand { display: flex; gap: .75rem; align-items: center; }
+.report-brand img { width: 42px; height: 42px; }
+.report-brand strong, .report-brand span { display: block; }
+.report-brand span { color: var(--muted); font-size: .8rem; }
+.report-meta { text-align: right; font-size: .8rem; color: var(--muted); }
+.report-summary { margin: 1.2rem 0; padding: 1rem; border-radius: 14px; background: var(--surface-2); }
+.report-remarks, .report-questions { margin-top: 1.5rem; }
+.report-questions h2, .report-remarks h2 { font-size: 1.15rem; }
+.report-questions table { font-size: .82rem; }
+.report-questions td { vertical-align: top; }

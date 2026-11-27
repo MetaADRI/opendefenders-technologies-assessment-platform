@@ -6,6 +6,7 @@ const ATTEMPT_ID = 'assesshub_attempt_id';
 const ATTEMPT_TOKEN = 'assesshub_attempt_token';
 const ADMIN_TOKEN = 'assesshub_admin_token';
 const ADMIN_EMAIL = 'assesshub_admin_email';
+const CANDIDATE_TOKEN = 'assesshub_candidate_token';
 
 export function saveAttempt(attemptId, token) {
   localStorage.setItem(ATTEMPT_ID, attemptId);
@@ -60,10 +61,32 @@ export function requireAdmin() {
   return token;
 }
 
-export async function api(path, { method = 'GET', body, token, admin, keepalive = false } = {}) {
+export function candidateAccountSession() {
+  return { token: localStorage.getItem(CANDIDATE_TOKEN) };
+}
+
+export function saveCandidateSession(token) {
+  localStorage.setItem(CANDIDATE_TOKEN, token);
+}
+
+export function clearCandidateSession() {
+  localStorage.removeItem(CANDIDATE_TOKEN);
+}
+
+export function requireCandidateSession() {
+  const { token } = candidateAccountSession();
+  if (!token) {
+    location.replace('account/login.html');
+    throw new Error('Not signed in');
+  }
+  return token;
+}
+
+export async function api(path, { method = 'GET', body, token, admin, candidate, keepalive = false } = {}) {
   const headers = {};
   if (body !== undefined) headers['Content-Type'] = 'application/json';
   if (token) headers['X-Attempt-Token'] = token;
+  if (candidate) headers['X-Candidate-Token'] = candidate;
   if (admin) headers.Authorization = `Bearer ${admin}`;
 
   let res;
@@ -97,6 +120,10 @@ export function candidateApi(session, path, opts = {}) {
 
 export function adminApi(path, opts = {}) {
   return api(`/api${path}`, { ...opts, admin: requireAdmin() });
+}
+
+export function accountApi(path, opts = {}) {
+  return api(`/api/accounts${path}`, { ...opts, candidate: requireCandidateSession() });
 }
 
 export function escapeHtml(value) {
@@ -149,6 +176,17 @@ export function toast(message, kind = '') {
     el.style.transition = 'all .25s ease';
     setTimeout(() => el.remove(), 260);
   }, 4200);
+}
+
+export function phaseBadge(phase) {
+  const map = {
+    in_progress: ['amber', 'In progress'],
+    submitted: ['grey', 'Submitted'],
+    grading_pending: ['amber', 'Awaiting marking'],
+    released: ['green', 'Result available'],
+  };
+  const [kind, label] = map[phase] || ['grey', phase || 'Unknown'];
+  return `<span class="badge ${kind}"><span class="dot"></span>${escapeHtml(label)}</span>`;
 }
 
 export function statusBadge(status) {

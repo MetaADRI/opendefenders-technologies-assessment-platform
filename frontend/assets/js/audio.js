@@ -1,15 +1,17 @@
-/* All sound is synthesised with the Web Audio API — no audio files. */
+import { icon } from './icons.js';
+
 const MUSIC_KEY = 'assesshub_music';
 const TICK_KEY = 'assesshub_tick';
 const VOL_KEY = 'assesshub_volume';
+const MUSIC_SRC = new URL('../audio/during_exams.mp3', import.meta.url).href;
 
 let ctx = null;
 let master = null;
-let padGain = null;
-let padNodes = [];
-let padPlaying = false;
 let tickTimer = null;
 let tickPlaying = false;
+const music = new Audio(MUSIC_SRC);
+music.loop = true;
+music.preload = 'auto';
 
 export const audioState = {
   get music() { return localStorage.getItem(MUSIC_KEY) === 'on'; },
@@ -30,46 +32,16 @@ function ensureContext() {
   return ctx;
 }
 
-function chordPad() {
-  const frequencies = [110, 164.81, 220, 277.18, 329.63];
-  padGain = ctx.createGain();
-  padGain.gain.value = 0.055;
-  const filter = ctx.createBiquadFilter();
-  filter.type = 'lowpass';
-  filter.frequency.value = 950;
-  filter.Q.value = 0.6;
-  padGain.connect(filter).connect(master);
-  padNodes = frequencies.map((freq, i) => {
-    const osc = ctx.createOscillator();
-    osc.type = i % 2 === 0 ? 'sine' : 'triangle';
-    osc.frequency.value = freq;
-    osc.detune.value = i % 2 === 0 ? -4 : 4;
-    const g = ctx.createGain();
-    g.gain.value = 0.5 / frequencies.length;
-    osc.connect(g).connect(padGain);
-    osc.start();
-    return osc;
-  });
-}
-
-export function startPad() {
-  if (!ensureContext() || padPlaying) return;
-  chordPad();
-  padPlaying = true;
+function startMusic() {
+  music.volume = audioState.volume;
+  const playing = music.play();
+  if (playing && typeof playing.catch === 'function') playing.catch(() => {});
   updateButtons();
 }
 
-export function stopPad() {
-  if (!padPlaying) { updateButtons(); return; }
-  padNodes.forEach((osc) => {
-    try { osc.stop(); } catch { /* already stopped */ }
-  });
-  padNodes = [];
-  if (padGain) {
-    padGain.gain.setTargetAtTime(0, ctx.currentTime, 0.25);
-    setTimeout(() => padGain?.disconnect(), 800);
-  }
-  padPlaying = false;
+function stopMusic() {
+  music.pause();
+  music.currentTime = 0;
   updateButtons();
 }
 
@@ -119,6 +91,7 @@ export function chime() {
 
 export function setVolume(value) {
   localStorage.setItem(VOL_KEY, String(value));
+  music.volume = Number(value);
   if (master && ctx) master.gain.setTargetAtTime(Number(value), ctx.currentTime, 0.05);
   updateButtons();
 }
@@ -126,10 +99,10 @@ export function setVolume(value) {
 export function toggleMusic() {
   if (audioState.music) {
     localStorage.setItem(MUSIC_KEY, 'off');
-    stopPad();
+    stopMusic();
   } else {
     localStorage.setItem(MUSIC_KEY, 'on');
-    startPad();
+    startMusic();
   }
   updateButtons();
 }
@@ -140,6 +113,7 @@ export function toggleTick() {
     stopTick();
   } else {
     localStorage.setItem(TICK_KEY, 'on');
+    startTick();
   }
   updateButtons();
 }
@@ -147,13 +121,15 @@ export function toggleTick() {
 function updateButtons() {
   document.querySelectorAll('[data-sound-toggle]').forEach((btn) => {
     const on = audioState.music;
-    btn.innerHTML = on ? '🎵 <span class="label-md">Music on</span>' : '🔇 <span class="label-md">Music off</span>';
+    btn.innerHTML = `${icon(on ? 'music' : 'musicOff')}<span class="label-md">${on ? 'Music on' : 'Music off'}</span>`;
+    btn.setAttribute('aria-label', 'Music');
     btn.setAttribute('aria-pressed', String(on));
-    btn.title = on ? 'Turn ambient music off' : 'Turn ambient music on';
+    btn.title = on ? 'Turn music off' : 'Turn music on';
   });
   document.querySelectorAll('[data-tick-toggle]').forEach((btn) => {
     const on = audioState.tick;
-    btn.innerHTML = on ? '⏱️ <span class="label-md">Tick on</span>' : '🔕 <span class="label-md">Tick off</span>';
+    btn.innerHTML = `${icon('bell')}<span class="label-md">${on ? 'Tick on' : 'Tick off'}</span>`;
+    btn.setAttribute('aria-label', 'Exam tick');
     btn.setAttribute('aria-pressed', String(on));
     btn.title = on ? 'Turn the per-second tick off' : 'Turn the per-second tick on';
   });
@@ -165,7 +141,7 @@ function updateButtons() {
 function unlockOnGesture() {
   const unlock = () => {
     ensureContext();
-    if (audioState.music && !padPlaying) startPad();
+    if (audioState.music && music.paused) startMusic();
     document.removeEventListener('pointerdown', unlock);
     document.removeEventListener('keydown', unlock);
   };
@@ -178,7 +154,6 @@ export function refreshAudioButtons() {
 }
 
 export function initAudio() {
-  // Delegated so buttons injected later (admin header) still work.
   document.addEventListener('click', (e) => {
     if (e.target.closest('[data-sound-toggle]')) return toggleMusic();
     if (e.target.closest('[data-tick-toggle]')) return toggleTick();

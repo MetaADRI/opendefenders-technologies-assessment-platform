@@ -564,7 +564,7 @@
     "number": 41,
     "type": "short",
     "prompt": "Name two immediate actions for a workstation showing active ransomware encryption.",
-    "marks": 2,
+    "marks": 1,
     "model_answer": "Isolate it from wired and wireless networks; notify the incident response team; preserve relevant evidence and avoid wiping it before direction."
   },
   {
@@ -572,7 +572,7 @@
     "number": 42,
     "type": "short",
     "prompt": "In your own words, distinguish RPO from RTO.",
-    "marks": 2,
+    "marks": 1,
     "model_answer": "RPO is the maximum acceptable data loss measured as time. RTO is the target time to restore a service after disruption."
   },
   {
@@ -580,7 +580,7 @@
     "number": 43,
     "type": "short",
     "prompt": "Give two ways to make backups harder for ransomware operators to destroy.",
-    "marks": 2,
+    "marks": 1,
     "model_answer": "Use offline or immutable copies; separate backup credentials and administration; apply MFA and restrict access; test protected restore paths."
   },
   {
@@ -588,7 +588,7 @@
     "number": 44,
     "type": "short",
     "prompt": "What information should a basic evidence chain-of-custody record contain?",
-    "marks": 2,
+    "marks": 1,
     "model_answer": "Evidence identifier and description, collector, date/time and method, each transfer and handler, storage location, and integrity details such as hashes."
   },
   {
@@ -596,7 +596,7 @@
     "number": 45,
     "type": "short",
     "prompt": "Name two useful telemetry sources for investigating possible lateral movement.",
-    "marks": 2,
+    "marks": 1,
     "model_answer": "Authentication logs, endpoint telemetry, EDR alerts, DNS or firewall records, and remote administration logs are suitable examples."
   },
   {
@@ -604,7 +604,7 @@
     "number": 46,
     "type": "short",
     "prompt": "Why should responders avoid immediately wiping an infected computer?",
-    "marks": 2,
+    "marks": 1,
     "model_answer": "Wiping can destroy volatile or on-disk evidence needed to understand scope, entry point, timeline, and attacker activity."
   },
   {
@@ -612,7 +612,7 @@
     "number": 47,
     "type": "short",
     "prompt": "State two checks to make before restoring a critical server from backup.",
-    "marks": 2,
+    "marks": 1,
     "model_answer": "Confirm the restore point is appropriate and sufficiently clean; ensure containment; validate integrity; check dependencies and business owner approval."
   },
   {
@@ -620,7 +620,7 @@
     "number": 48,
     "type": "short",
     "prompt": "Give two signs that an account may be compromised and used for remote movement.",
-    "marks": 2,
+    "marks": 1,
     "model_answer": "Logins at unusual times or locations, authentication to many hosts, unexpected privilege use, abnormal remote tool activity, or impossible travel."
   },
   {
@@ -628,7 +628,7 @@
     "number": 49,
     "type": "short",
     "prompt": "What should an analyst do before closing a ransomware alert as a false positive?",
-    "marks": 2,
+    "marks": 1,
     "model_answer": "Validate the activity and context against reliable evidence, check expected account/host/time, look for related alerts, and document the rationale."
   },
   {
@@ -636,7 +636,7 @@
     "number": 50,
     "type": "short",
     "prompt": "Name two recovery readiness measures beyond simply purchasing backup storage.",
-    "marks": 2,
+    "marks": 1,
     "model_answer": "Regular restore tests, offline/immutable copies, documented recovery priorities, measured RTO/RPO, and exercises with responsible staff."
   },
   {
@@ -644,7 +644,7 @@
     "number": 51,
     "type": "short",
     "prompt": "How can network segmentation reduce ransomware impact?",
-    "marks": 2,
+    "marks": 1,
     "model_answer": "It limits paths between systems and can constrain lateral movement, helping isolate affected zones while protecting critical services."
   },
   {
@@ -652,7 +652,7 @@
     "number": 52,
     "type": "short",
     "prompt": "Name two facts responders should capture when documenting a containment decision.",
-    "marks": 2,
+    "marks": 1,
     "model_answer": "Time, decision-maker, affected systems, action taken, evidence considered, business impact, and rationale are relevant facts."
   },
   {
@@ -660,7 +660,7 @@
     "number": 53,
     "type": "short",
     "prompt": "What is one benefit and one limitation of using file hashes in an investigation?",
-    "marks": 2,
+    "marks": 1,
     "model_answer": "A hash can help identify matching content or verify integrity; it does not by itself prove who created a file, how it arrived, or that a system is clean."
   },
   {
@@ -668,7 +668,7 @@
     "number": 54,
     "type": "short",
     "prompt": "Give two actions to take if ransomware may have stolen data as well as encrypted it.",
-    "marks": 2,
+    "marks": 1,
     "model_answer": "Preserve relevant logs and evidence; investigate outbound traffic and affected repositories; involve incident leadership, legal/privacy, and required stakeholders."
   },
   {
@@ -676,7 +676,7 @@
     "number": 55,
     "type": "short",
     "prompt": "Why should organizations rehearse incident roles before an actual ransomware event?",
-    "marks": 2,
+    "marks": 1,
     "model_answer": "Rehearsal reveals gaps, clarifies authority and communications, and helps teams make timely coordinated decisions under pressure."
   },
   {
@@ -684,7 +684,7 @@
     "number": 56,
     "type": "essay",
     "prompt": "A regional organization detects rapid file encryption on one workstation, unusual authentication to a file server, and a backup administrator login from an unfamiliar location. Describe your first response priorities, the evidence you would preserve, and how you would decide whether to isolate additional systems.",
-    "marks": 15,
+    "marks": 1,
     "model_answer": "Prioritize safety and incident activation; isolate the affected workstation and assess the file server and identity activity; preserve EDR, authentication, network, and relevant volatile/disk evidence with timestamps and hashes; coordinate containment based on evidence and business impact; protect backup systems and credentials; document decisions and communications."
   },
   {
@@ -692,7 +692,7 @@
     "number": 57,
     "type": "essay",
     "prompt": "A company has nightly backups but has never tested a restore. Explain a practical recovery validation plan that would reduce the risk of restoring compromised or unusable systems.",
-    "marks": 15,
+    "marks": 1,
     "model_answer": "Identify critical services and RTO/RPO; select protected restore points; restore into an isolated environment; scan and investigate for compromise; verify data integrity, dependencies, and application function with owners; measure recovery time; record gaps, improve controls, and repeat exercises."
   },
   {
@@ -700,7 +700,7 @@
     "number": 58,
     "type": "essay",
     "prompt": "During an investigation, two responders report conflicting event times and one evidence file has a different hash from its recorded value. Explain how you would handle the timeline and evidence discrepancy.",
-    "marks": 15,
+    "marks": 1,
     "model_answer": "Preserve originals and stop unnecessary handling; verify acquisition and hash procedures; record who handled each item; calculate and document clock offsets and time zones; compare independent sources; distinguish confirmed from uncertain times; investigate the hash mismatch, create verified working copies, and document findings."
   },
   {
@@ -708,7 +708,7 @@
     "number": 59,
     "type": "essay",
     "prompt": "After an apparent ransomware recovery, the business wants to reconnect every restored system immediately. Describe the checks and coordination you would require before resuming normal connectivity.",
-    "marks": 15,
+    "marks": 1,
     "model_answer": "Confirm containment and eradication confidence; validate clean restore points, integrity, patches, credentials, and access controls; test services and dependencies in stages; monitor closely; obtain business and incident-lead approval; preserve logs and maintain rollback plans."
   },
   {
@@ -716,7 +716,7 @@
     "number": 60,
     "type": "essay",
     "prompt": "Design a concise improvement plan for an organization that struggles to detect ransomware early and relies on a single online backup system.",
-    "marks": 15,
+    "marks": 1,
     "model_answer": "Improve endpoint, identity, and network monitoring; define alert triage and escalation; segment critical systems; deploy MFA and least privilege; add offline or immutable backups with separated credentials; test restores against RTO/RPO; exercise incident roles; track corrective actions."
   }
 ]

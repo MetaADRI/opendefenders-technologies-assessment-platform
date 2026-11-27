@@ -1,6 +1,6 @@
 import jwt from 'jsonwebtoken';
 import { config } from '../config.js';
-import { tokensMatch } from '../lib/crypto.js';
+import { generateToken, hashToken, tokensMatch } from '../lib/crypto.js';
 import { expireAttempt } from '../services/exam.js';
 
 export function signAdminToken(email) {
@@ -19,6 +19,41 @@ export function requireAdmin(req, res, next) {
   } catch {
     return res.status(401).json({ error: 'Invalid or expired session' });
   }
+}
+
+export async function issueCandidateSession(db, candidateId) {
+  const token = generateToken();
+  const hours = Number.isFinite(config.candidateSessionHours) && config.candidateSessionHours > 0
+    ? config.candidateSessionHours : 12;
+  await db.query(
+    `insert into candidate_sessions (candidate_id, token_hash, expires_at)
+     values ($1, $2, now() + ($3::numeric * interval '1 hour'))`,
+    [candidateId, hashToken(token), hours],
+  );
+  return token;
+}
+
+export function requireCandidateAccount(pool) {
+  return async (req, res, next) => {
+    const token = req.headers['x-candidate-token'];
+    if (!token) return res.status(401).json({ error: 'Sign in to continue.' });
+    try {
+      const { rows } = await pool.query(
+        `select c.id, c.email, c.full_name, c.status, s.id as session_id
+           from candidate_sessions s
+           join candidates c on c.id = s.candidate_id
+          where s.token_hash = $1 and s.revoked_at is null and s.expires_at > now()
+            and c.status = 'active'`,
+        [hashToken(token)],
+      );
+      if (!rows[0]) return res.status(401).json({ error: 'Sign in to continue.' });
+      req.candidate = rows[0];
+      req.candidateToken = token;
+      return next();
+    } catch (err) {
+      return next(err);
+    }
+  };
 }
 
 export function requireCandidate(pool) {

@@ -16,7 +16,7 @@
 <body>
   <div id="admin-header"></div>
   <main class="page container" id="page-content">
-    <p class="small" style="margin-bottom:.6rem"><a href="tests.html">← All tests</a></p>
+    <p class="small" style="margin-bottom:.6rem"><a href="tests.html"><span data-icon="arrow-left"></span> All tests</a></p>
     <div class="page-head">
       <div>
         <div class="row" style="margin-bottom:.3rem" id="status-row"></div>
@@ -58,6 +58,9 @@
           </div>
           <div class="field" style="justify-content:flex-end">
             <label class="check" style="margin-top:1.3rem"><input type="checkbox" id="f-shuffle"> Shuffle option order per candidate</label>
+          </div>
+          <div class="field" style="justify-content:flex-end">
+            <label class="check" style="margin-top:1.3rem"><input type="checkbox" id="f-answer-keys"> Show correct answers in released reports</label>
           </div>
         </div>
         <div class="field">
@@ -103,7 +106,7 @@
     <div class="modal" style="width:min(720px,100%);max-height:92vh;overflow:auto">
       <div class="row between" style="align-items:flex-start">
         <h3 id="q-modal-title" style="margin:0">Add question</h3>
-        <button class="icon-btn" type="button" data-close="question-modal" aria-label="Close">✕</button>
+        <button class="icon-btn" type="button" data-close="question-modal" aria-label="Close"><span data-icon="close"></span></button>
       </div>
       <form id="question-form" style="margin-top:1rem">
         <div class="settings-grid">
@@ -147,7 +150,7 @@
     <div class="modal" style="width:min(820px,100%);max-height:92vh;overflow:auto">
       <div class="row between" style="align-items:flex-start">
         <h3 id="import-title" style="margin:0">Import questions</h3>
-        <button class="icon-btn" type="button" data-close="import-modal" aria-label="Close">✕</button>
+        <button class="icon-btn" type="button" data-close="import-modal" aria-label="Close"><span data-icon="close"></span></button>
       </div>
       <div class="row" style="margin:.8rem 0">
         <label class="small">Format

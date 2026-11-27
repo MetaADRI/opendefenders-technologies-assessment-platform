@@ -7,6 +7,7 @@
   <link rel="icon" href="assets/img/brand-mark.png">
   <link rel="stylesheet" href="assets/css/theme.css">
   <link rel="stylesheet" href="assets/css/effects.css">
+  <link rel="stylesheet" href="assets/css/account.css">
   <script type="module" src="assets/js/theme.js"></script>
   <script type="module" src="assets/js/effects.js"></script>
   <script type="module" src="assets/js/audio.js"></script>
@@ -25,7 +26,7 @@
 
   <main class="page container narrow" style="padding-top:3rem">
     <div class="card center">
-      <div class="pulse-ring" style="margin-bottom:1.2rem"><span class="core">✓</span></div>
+      <div class="pulse-ring" style="margin-bottom:1.2rem"><span class="core"><span data-icon="check"></span></span></div>
       <span class="badge green"><span class="dot"></span>Submitted</span>
       <h1 style="font-size:clamp(1.7rem,3vw,2.3rem);margin-top:.7rem">Thank you — your test is in</h1>
       <p style="max-width:52ch;margin-inline:auto">
@@ -39,6 +40,25 @@
       </dl>
       <p class="small muted" style="margin-top:1.5rem">You can close this window. If you need to leave the assessment page open for your course organiser, you may.</p>
     </div>
+
+    <section class="card section-card" style="margin-top:1rem" aria-labelledby="account-title">
+      <div class="card-head">
+        <div><h2 id="account-title" style="font-size:1.15rem">Keep this result</h2><p class="small muted">Create a candidate account now to store the reference and see the report when it is released. This uses your submission token — no name matching is performed.</p></div>
+      </div>
+      <form id="claim-form" class="grid two" autocomplete="on">
+        <div class="field"><label for="claim-name">Full name</label><input type="text" id="claim-name" autocomplete="name" maxlength="120" required></div>
+        <div class="field"><label for="claim-email">Email used for this assessment</label><input type="email" id="claim-email" autocomplete="email" maxlength="200" required></div>
+        <div class="field"><label for="claim-org">Organisation <span class="muted">(optional)</span></label><input type="text" id="claim-org" autocomplete="organization" maxlength="160"></div>
+        <div class="field"><label for="claim-country">Country <span class="muted">(optional)</span></label><input type="text" id="claim-country" autocomplete="country-name" maxlength="80"></div>
+        <div class="field"><label for="claim-password">New password</label><input type="password" id="claim-password" autocomplete="new-password" minlength="12" required><span class="small muted">At least 12 characters, with upper and lower case, a number and a symbol.</span></div>
+        <div class="field"><label for="claim-confirm">Repeat password</label><input type="password" id="claim-confirm" autocomplete="new-password" minlength="12" required></div>
+        <p class="field-error hide" id="claim-error" role="alert"></p>
+        <div class="btn-row" style="grid-column:1/-1">
+          <button class="btn" type="submit">Create account &amp; link result</button>
+          <a class="btn secondary" href="account/login.html">I already have an account</a>
+        </div>
+      </form>
+    </section>
   </main>
 
   <script type="module" src="assets/js/pages/finished.js"></script>

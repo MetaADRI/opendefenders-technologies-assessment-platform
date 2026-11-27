@@ -18,6 +18,9 @@ export const config = {
   trustProxy: bool(process.env.TRUST_PROXY, true),
   migrationsDir: path.join(REPO_ROOT, 'db'),
   demoMode: bool(process.env.DEMO_MODE, false),
+  gradeBands: process.env.GRADE_BANDS || '',
+  candidateSessionHours: Number(process.env.CANDIDATE_SESSION_HOURS || 12),
+  recoveryTtlMinutes: Number(process.env.RECOVERY_TTL_MINUTES || 30),
 };
 
 export function assertProductionConfig() {
@@ -25,6 +28,7 @@ export function assertProductionConfig() {
   if (!config.databaseUrl) missing.push('DATABASE_URL');
   if (!config.jwtSecret) missing.push('JWT_SECRET');
   if (!config.adminPasswordHash) missing.push('ADMIN_PASSWORD_HASH');
-  if (!process.env.FRONTEND_ORIGIN) missing.push('FRONTEND_ORIGIN');
+  const origins = config.frontendOrigin.split(',').map((s) => s.trim()).filter(Boolean);
+  if (!origins.length || origins.includes('*')) missing.push('FRONTEND_ORIGIN');
   if (missing.length) throw new Error(`Missing required environment variables: ${missing.join(', ')}`);
 }

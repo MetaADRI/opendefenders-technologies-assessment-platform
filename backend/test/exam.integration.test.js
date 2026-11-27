@@ -65,6 +65,10 @@ before(async () => {
     .replace(/create extension[^;]+;/i, '');
   const dir = await mkdtemp(path.join(tmpdir(), 'assesshub-migrations-'));
   await writeFile(path.join(dir, '001_init.sql'), migration);
+  await writeFile(path.join(dir, '003_accounts_and_results.sql'),
+    await readFile(path.join(REPO, 'db/003_accounts_and_results.sql'), 'utf8'));
+  await writeFile(path.join(dir, '004_claim_codes_and_reviews.sql'),
+    await readFile(path.join(REPO, 'db/004_claim_codes_and_reviews.sql'), 'utf8'));
 
   const { config } = await import('../src/config.js');
   config.migrationsDir = dir;
@@ -151,7 +155,7 @@ test('public list shows only the published test and counts questions', async () 
   const found = res.data.tests.find((t) => t.id === testId);
   assert.ok(found);
   assert.equal(found.question_count, 7);
-  assert.equal(found.max_duration_minutes, 71); // 2x3 + 2x10 + 3x15
+  assert.equal(found.max_duration_minutes, 56); // 2x3 + 2x10 + 2x15 (choose_n caps Section C)
 });
 
 test('full candidate flow respects deadlines, locks and essay limits', async () => {

@@ -12,8 +12,8 @@ export async function expireOverdue(db, attemptId) {
           and aq.attempt_id = $1
           and aq.status = 'served'
           and aq.deadline_at < now() - ($2::int * interval '1 millisecond')
-        returning aq.question_id, s.type
-     )
+         returning aq.question_id, s.type, coalesce(q.marks, s.marks_per_question) as max_marks
+      )
      select * from overdue`,
     [attemptId, GRACE_MS],
   );
@@ -21,12 +21,13 @@ export async function expireOverdue(db, attemptId) {
   for (const row of rows) {
     if (row.type !== 'mcq') {
       await db.query(
-        `insert into answers (attempt_id, question_id, text_answer, submitted_at, auto_submitted)
-         values ($1, $2, '', now(), true)
+        `insert into answers (attempt_id, question_id, text_answer, max_marks, submitted_at, auto_submitted)
+         values ($1, $2, '', $3, now(), true)
          on conflict (attempt_id, question_id) do update
-           set submitted_at = coalesce(answers.submitted_at, now()),
+           set max_marks = coalesce(answers.max_marks, $3),
+               submitted_at = coalesce(answers.submitted_at, now()),
                auto_submitted = answers.submitted_at is null or answers.auto_submitted`,
-        [attemptId, row.question_id],
+        [attemptId, row.question_id, row.max_marks],
       );
     }
     await db.query(
@@ -42,16 +43,18 @@ export async function expireAttempt(db, attemptId) {
     `update attempt_questions aq set status = 'expired'
        from questions q join sections s on s.id = q.section_id
       where aq.question_id = q.id and aq.attempt_id = $1 and aq.status = 'served'
-      returning aq.question_id, s.type`, [attemptId],
+       returning aq.question_id, s.type, coalesce(q.marks, s.marks_per_question) as max_marks`, [attemptId],
   );
   for (const question of rows) {
     if (question.type !== 'mcq') {
       await db.query(
-        `insert into answers (attempt_id, question_id, text_answer, submitted_at, auto_submitted)
-         values ($1, $2, coalesce((select text_answer from answers where attempt_id=$1 and question_id=$2), ''), now(), true)
+        `insert into answers (attempt_id, question_id, text_answer, max_marks, submitted_at, auto_submitted)
+         values ($1, $2, coalesce((select text_answer from answers where attempt_id=$1 and question_id=$2), ''),
+                 $3, now(), true)
          on conflict (attempt_id, question_id) do update
-           set submitted_at = coalesce(answers.submitted_at, now()), auto_submitted = true`,
-        [attemptId, question.question_id],
+           set max_marks = coalesce(answers.max_marks, $3),
+               submitted_at = coalesce(answers.submitted_at, now()), auto_submitted = true`,
+        [attemptId, question.question_id, question.max_marks],
       );
     }
     await db.query(

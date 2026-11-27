@@ -7,6 +7,7 @@ const NAV = [
   ['dashboard.html', 'Dashboard', 'dashboard'],
   ['tests.html', 'Tests', 'tests'],
   ['attempts.html', 'Attempts', 'attempts'],
+  ['candidates.html', 'Candidates', 'candidates'],
 ];
 
 export async function initAdminPage(active) {

@@ -1,4 +1,5 @@
 import { api, escapeHtml, saveAttempt, toast } from '../api.js';
+import { registerReveal } from '../ui.js';
 
 const testsEl = document.getElementById('tests');
 const emptyEl = document.getElementById('empty');
@@ -18,7 +19,7 @@ const typeLabel = { mcq: 'multiple choice', short: 'short answer', essay: 'essay
 
 function sectionLine(s) {
   const seconds = Number(s.time_per_question_sec);
-  const per = seconds % 60 ? `${Math.floor(seconds / 60)} min ${seconds % 60} sec each` : `${seconds / 60} min each`;
+  const per = seconds === 0 ? 'untimed' : seconds % 60 ? `${Math.floor(seconds / 60)} min ${seconds % 60} sec each` : `${seconds / 60} min each`;
   const choose = s.choose_n ? `choose ${s.choose_n}` : s.mandatory ? 'all required' : 'optional';
   return `${escapeHtml(s.code)} · ${s.questions} ${typeLabel[s.type] || s.type} · ${per} · ${choose}`;
 }
@@ -33,17 +34,17 @@ function render() {
   emptyEl.classList.add('hide');
   testsEl.classList.remove('hide');
   testsEl.innerHTML = tests.map((t) => {
-    const sections = (t.sections || []).map((s) => `<span class="badge grey">${sectionLine(s)}</span>`).join('');
+    const sections = (t.sections || []).map((s) => `<span class="badge grey section-badge">${sectionLine(s)}</span>`).join('');
     const closed = t.question_count === 0;
     return `
       <article class="card flat test-card">
-        <div class="row between" style="align-items:flex-start">
-          <h3 style="margin:0 0 .4rem">${escapeHtml(t.name)}</h3>
+        <div class="test-card-header">
+          <h3 class="test-card-title">${escapeHtml(t.name)}</h3>
           ${closed ? '<span class="badge amber">Questions coming soon</span>' : '<span class="badge green"><span class="dot"></span>Open</span>'}
         </div>
         <p class="small muted">${escapeHtml(t.description || 'No description provided.')}</p>
-        <div class="pill-list" style="margin:1rem 0">${sections || '<span class="badge grey">Sections to be confirmed</span>'}</div>
-        <div class="row between">
+        <div class="pill-list" style="margin:1rem 0">${sections || '<span class="badge grey section-badge">Sections to be confirmed</span>'}</div>
+        <div class="row between test-card-footer">
           <span class="small muted">${t.question_count} questions${t.max_duration_minutes ? ` · up to ${t.max_duration_minutes} min` : ''}</span>
           <button class="btn sm" type="button" data-test="${t.id}" ${closed ? 'disabled' : ''}>${closed ? 'Not open yet' : 'Request access'}</button>
         </div>
@@ -53,6 +54,7 @@ function render() {
   testsEl.querySelectorAll('button[data-test]').forEach((btn) => {
     btn.addEventListener('click', () => openModal(btn.dataset.test));
   });
+  registerReveal(testsEl.querySelectorAll('.test-card'));
 }
 
 function openModal(id) {

@@ -24,6 +24,9 @@ function renderStats(counts) {
     ['In progress', counts.active, counts.active ? 'green' : 'grey'],
     ['Submitted', counts.submitted, 'grey'],
     ['Submitted today', counts.submitted_today, 'grey'],
+    ['Awaiting marking', counts.pending_grading, counts.pending_grading ? 'amber' : 'grey'],
+    ['Results released', counts.released, 'grey'],
+    ['Candidate accounts', counts.candidates, 'grey'],
     ['Published tests', counts.published, 'grey'],
   ].map(([label, value, kind]) => `
     <div class="stat">

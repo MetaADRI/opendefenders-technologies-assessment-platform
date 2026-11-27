@@ -1,5 +1,6 @@
 import { candidateApi, requireAttempt, escapeHtml } from '../api.js';
 import { chime, startTick, stopTick } from '../audio.js';
+import { icon } from '../icons.js';
 
 const session = requireAttempt();
 const rulesEl = document.getElementById('rules');
@@ -69,7 +70,7 @@ startBtn.addEventListener('click', async () => {
     location.href = 'exam.html';
   } catch (err) {
     startBtn.disabled = false;
-    startBtn.textContent = 'Start test →';
+    startBtn.innerHTML = `Start test ${icon('arrow-right')}`;
     errorEl.textContent = err.message;
     errorEl.classList.remove('hide');
   }

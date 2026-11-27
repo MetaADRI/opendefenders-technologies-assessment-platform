@@ -1,10 +1,14 @@
 import { adminApi, escapeHtml, formatDate, toast } from '../api.js';
 import { initAdminPage, statusBadge } from '../admin-shared.js';
+import { icon } from '../icons.js';
 
 await initAdminPage('attempts');
 
 const id = new URLSearchParams(location.search).get('id');
-if (!id) location.replace('attempts.html');
+if (!id) {
+  location.replace('attempts.html');
+  throw new Error('Missing attempt id');
+}
 
 const $ = (elId) => document.getElementById(elId);
 const state = { data: null };
@@ -52,8 +56,11 @@ function metaText(meta) {
 
 function render() {
   const { attempt: a, sections, questions, events, rewrite, section_scores } = state.data;
-  const maxMarks = questions.reduce((sum, q) => sum + Number(q.effective_marks || 0), 0);
-  const percentage = maxMarks && a.total_score != null ? Math.round((Number(a.total_score) / maxMarks) * 100) : null;
+  const maxMarks = a.max_marks != null
+    ? Number(a.max_marks)
+    : questions.reduce((sum, q) => sum + Number(q.effective_marks || 0), 0);
+  const percentage = a.percentage != null ? Number(a.percentage)
+    : (maxMarks && a.total_score != null ? Math.round((Number(a.total_score) / maxMarks) * 100) : null);
 
   $('candidate-name').textContent = a.full_name;
   $('status-row').innerHTML = statusBadge(a.status);
@@ -65,6 +72,7 @@ function render() {
     ['Email', a.email || '—'], ['Organisation', a.organisation || '—'], ['Country', a.country || '—'],
     ['Phone', a.phone || '—'], ['Job title', a.job_title || '—'], ['IP address', a.ip || '—'],
     ['Browser', a.user_agent || '—'], ['Requested', formatDate(a.requested_at)],
+    ['Account', a.candidate_email || (a.candidate_id ? a.candidate_id : 'Not linked')],
   ].map(([k, v]) => `<dt>${escapeHtml(k)}</dt><dd class="small">${escapeHtml(v)}</dd>`).join('');
 
   $('timing-details').innerHTML = [
@@ -76,18 +84,24 @@ function render() {
     ['MCQ score', a.mcq_score == null ? '—' : Number(a.mcq_score)],
     ['Written score', a.written_score == null ? 'Not marked' : Number(a.written_score)],
     ['Total', a.total_score == null ? '—' : `${Number(a.total_score)} / ${maxMarks}${percentage != null ? ` (${percentage}%)` : ''}`],
+    ['Grade', a.grade || '—'],
+    ['Percentage', percentage == null ? '—' : `${Number(percentage).toFixed(2)}%`],
     ['Results released', a.results_released ? 'Yes' : 'No'],
+    ['Released at', formatDate(a.released_at)],
+    ['Link method', a.link_method || '—'],
   ].map(([k, v]) => `<dt>${escapeHtml(k)}</dt><dd class="small">${escapeHtml(v)}</dd>`).join('');
 
   renderActions(a, rewrite);
   renderNotice(a, rewrite);
+  renderRelease(a);
+  renderAccount(a);
+  renderReviews(state.data.review_requests || []);
   renderTimeline(events);
   renderAnswers(sections, questions);
 }
 
 function renderActions(a, rewrite) {
   const actions = [];
-  actions.push(`<button class="btn sm secondary" type="button" data-action="release">${a.results_released ? 'Withdraw results' : 'Release results'}</button>`);
   if (['blocked_refresh', 'cancelled', 'expired', 'submitted'].includes(a.status) && !rewrite) {
     actions.push('<button class="btn sm" type="button" data-action="rewrite">Allow rewrite</button>');
   }
@@ -96,6 +110,44 @@ function renderActions(a, rewrite) {
   }
   actions.push('<button class="btn sm danger" type="button" data-action="delete">Delete</button>');
   $('actions').innerHTML = actions.join('');
+}
+
+function renderRelease(a) {
+  const badge = $('release-badge');
+  badge.textContent = a.results_released ? 'Released' : 'Not released';
+  badge.className = `badge ${a.results_released ? 'green' : 'grey'}`;
+  $('release-remarks').value = a.release_remarks || '';
+  $('release-btn').textContent = a.results_released ? 'Withdraw results' : 'Release results';
+}
+
+function renderAccount(a) {
+  $('account-details').innerHTML = [
+    ['Linked', a.candidate_id ? 'Yes' : 'No'],
+    ['Candidate email', a.candidate_email || '—'],
+    ['Candidate ID', a.candidate_id || '—'],
+    ['Linked at', formatDate(a.linked_at)],
+    ['Method', a.link_method || '—'],
+  ].map(([k, v]) => `<dt>${escapeHtml(k)}</dt><dd class="small mono">${escapeHtml(v)}</dd>`).join('');
+  $('link-candidate-id').value = '';
+}
+
+function renderReviews(requests) {
+  $('review-count').textContent = String(requests.length);
+  $('review-requests').innerHTML = requests.length ? requests.map((r) => `
+    <article class="review-item">
+      <div class="row" style="justify-content:space-between;gap:.5rem">
+        <strong>${r.question_number ? `Question ${r.question_number}` : 'Whole result'}</strong>
+        <span class="badge ${r.status === 'open' ? 'amber' : 'green'}">${escapeHtml(r.status)}</span>
+      </div>
+      <p class="small">${escapeHtml(r.message)}</p>
+      ${r.question_prompt ? `<p class="tiny muted">${escapeHtml(r.question_prompt)}</p>` : ''}
+      <p class="tiny muted">${formatDate(r.created_at)}</p>
+      <div class="field"><label for="review-response-${escapeHtml(r.id)}">Response to candidate</label><textarea id="review-response-${escapeHtml(r.id)}" rows="2" maxlength="4000" data-review-response="${escapeHtml(r.id)}">${escapeHtml(r.response || '')}</textarea></div>
+      <div class="btn-row">
+        <button class="btn sm" type="button" data-review-resolve="${escapeHtml(r.id)}" data-review-status="resolved">Mark resolved</button>
+        <button class="btn ghost sm" type="button" data-review-resolve="${escapeHtml(r.id)}" data-review-status="rejected">Reject request</button>
+      </div>
+    </article>`).join('') : '<div class="empty-sm">No review requests for this attempt.</div>';
 }
 
 function renderNotice(a, rewrite) {
@@ -159,7 +211,7 @@ function renderAnswers(sections, questions) {
       const timeUsed = q.served_at ? secsBetween(q.served_at, q.submitted_at || q.deadline_at) : null;
       const optionsHtml = q.options.length
         ? `<ul class="option-list">${q.options.map((o) => `<li class="${o.is_correct ? 'correct' : ''} ${o.id === q.option_id ? 'chosen' : ''}">
-             ${escapeHtml(o.label)}. ${escapeHtml(o.text)}${o.is_correct ? ' ✓ correct' : ''}${o.id === q.option_id ? ' ← chosen' : ''}
+             ${escapeHtml(o.label)}. ${escapeHtml(o.text)}${o.is_correct ? ` ${icon('check')} correct` : ''}${o.id === q.option_id ? ` ${icon('arrow-left')} chosen` : ''}
            </li>`).join('')}</ul>`
         : '';
 
@@ -253,12 +305,6 @@ $('actions').addEventListener('click', async (e) => {
   if (!btn) return;
   const action = btn.dataset.action;
   try {
-    if (action === 'release') {
-      const released = !state.data.attempt.results_released;
-      await adminApi(`/admin/attempts/${id}/release`, { method: 'POST', body: { released } });
-      toast(released ? 'Results released to this candidate.' : 'Results withdrawn.', 'success');
-      await load();
-    }
     if (action === 'rewrite') {
       if (!confirm('Create a new approved attempt for this candidate? Their existing token will work on the new attempt.')) return;
       const res = await adminApi(`/admin/attempts/${id}/allow-rewrite`, { method: 'POST' });
@@ -279,6 +325,59 @@ $('actions').addEventListener('click', async (e) => {
   } catch (err) {
     toast(err.message, 'error');
   }
+});
+
+$('release-btn').addEventListener('click', async () => {
+  const released = !state.data.attempt.results_released;
+  if (released && !confirm('Release this result to the candidate? They will be able to view and print the report.')) return;
+  const btn = $('release-btn');
+  btn.disabled = true;
+  try {
+    await adminApi(`/admin/attempts/${id}/release`, {
+      method: 'POST',
+      body: { released, remarks: $('release-remarks').value },
+    });
+    toast(released ? 'Results released to this candidate.' : 'Results withdrawn.', 'success');
+    await load();
+  } catch (err) {
+    toast(err.message, 'error');
+  } finally { btn.disabled = false; }
+});
+
+$('link-candidate').addEventListener('click', async () => {
+  const candidateId = $('link-candidate-id').value.trim();
+  if (!candidateId) return toast('Enter a candidate ID from the Candidates page.', 'error');
+  if (!confirm('Link this attempt to that candidate account?')) return;
+  try {
+    await adminApi(`/admin/attempts/${id}/link`, { method: 'POST', body: { candidate_id: candidateId } });
+    toast('Account linked.', 'success');
+    await load();
+  } catch (err) { toast(err.message, 'error'); }
+});
+
+$('claim-code-btn').addEventListener('click', async () => {
+  const email = state.data?.attempt?.email;
+  if (!email) return toast('This attempt has no email address.', 'error');
+  if (!confirm(`Issue a one-time claim code for ${email}? Give it to the candidate after they enter this email on the login page.`)) return;
+  try {
+    const data = await adminApi('/admin/attempt-claim-code', { method: 'POST', body: { email } });
+    window.prompt(`Code for ${data.email}. Expires in ${data.expires_in_minutes} minutes and is shown only once:`, data.code);
+  } catch (err) { toast(err.message, 'error'); }
+});
+
+$('review-requests').addEventListener('click', async (e) => {
+  const btn = e.target.closest('[data-review-resolve]');
+  if (!btn) return;
+  const requestId = btn.dataset.reviewResolve;
+  const response = document.querySelector(`[data-review-response="${requestId}"]`)?.value || '';
+  btn.disabled = true;
+  try {
+    await adminApi(`/admin/review-requests/${requestId}/resolve`, {
+      method: 'POST', body: { status: btn.dataset.reviewStatus, response },
+    });
+    toast('Review request updated.', 'success');
+    await load();
+  } catch (err) { toast(err.message, 'error'); } finally { btn.disabled = false; }
 });
 
 $('refresh-btn').addEventListener('click', load);

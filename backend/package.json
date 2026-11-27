@@ -11,6 +11,7 @@
     "dev": "node --watch src/server.js",
     "migrate": "node src/migrate.js",
     "seed": "node src/scripts/seed.js",
+    "recompute-results": "node src/scripts/recompute-results.js",
     "hash-password": "node src/scripts/hash-password.js",
     "test": "node --test"
   },

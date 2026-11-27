@@ -21,3 +21,9 @@ services:
         sync: false
       - key: TRUST_PROXY
         value: "true"
+      - key: GRADE_BANDS
+        value: '[{"grade":"A+","min":75},{"grade":"A","min":70},{"grade":"B","min":60},{"grade":"C","min":50},{"grade":"D","min":40},{"grade":"F","min":0}]'
+      - key: CANDIDATE_SESSION_HOURS
+        value: "12"
+      - key: RECOVERY_TTL_MINUTES
+        value: "30"

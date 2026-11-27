@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Candidates · AssessHub admin</title>
+  <meta name="robots" content="noindex">
+  <link rel="icon" href="../assets/img/brand-mark.png">
+  <link rel="stylesheet" href="../assets/css/theme.css">
+  <link rel="stylesheet" href="../assets/css/effects.css">
+  <link rel="stylesheet" href="../assets/css/admin.css">
+  <script type="module" src="../assets/js/theme.js"></script>
+  <script type="module" src="../assets/js/effects.js"></script>
+  <script type="module" src="../assets/js/audio.js"></script>
+</head>
+<body>
+  <div id="admin-header"></div>
+  <main class="page container" id="page-content">
+    <div class="page-head">
+      <div>
+        <h1>Candidate accounts</h1>
+        <p class="small muted">Search accounts, issue recovery codes, and open linked attempts. Codes are shown once.</p>
+      </div>
+      <a class="btn secondary sm" href="attempts.html">All attempts</a>
+    </div>
+
+    <section class="card section-card">
+      <div class="card-head"><h2>Claim code by email</h2><span class="small muted">For attempts taken before an account existed</span></div>
+      <form id="claim-code-form" class="auth-form">
+        <div class="field"><label for="claim-email">Attempt email</label><input type="email" id="claim-email" maxlength="200" required></div>
+        <button class="btn sm" type="submit">Issue claim code</button>
+      </form>
+      <p class="small muted" id="claim-code-message" role="status"></p>
+    </section>
+
+    <section class="card section-card">
+      <div class="card-head"><h2>Directory</h2><span class="badge grey" id="candidate-count">0</span></div>
+      <div class="row" style="margin-bottom:.9rem;flex-wrap:wrap">
+        <div class="field" style="flex:1;min-width:220px"><label for="f-q">Search name or email</label><input type="search" id="f-q" placeholder="Start typing…"></div>
+        <button class="btn sm" type="button" id="refresh">Refresh</button>
+      </div>
+      <div id="candidates"><div class="empty-sm">Loading…</div></div>
+    </section>
+  </main>
+
+  <script type="module" src="../assets/js/pages/admin-candidates.js"></script>
+</body>
+</html>

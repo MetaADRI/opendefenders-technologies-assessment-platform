@@ -10,6 +10,7 @@
   <link rel="stylesheet" href="../assets/css/effects.css">
   <script type="module" src="../assets/js/theme.js"></script>
   <script type="module" src="../assets/js/effects.js"></script>
+  <script type="module" src="../assets/js/audio.js"></script>
 </head>
 <body>
   <header class="site-header">
@@ -17,6 +18,7 @@
       <a class="brand" href="../index.html"><img class="brand-mark" src="../assets/img/brand-mark.png" alt=""><span class="brand-copy"><strong>OpenDefenders</strong><span>Assessment platform</span></span></a>
       <div class="header-actions">
         <button class="icon-btn" type="button" data-theme-toggle aria-label="Toggle theme"></button>
+        <button class="icon-btn" type="button" data-sound-toggle aria-pressed="true"></button>
         <button class="icon-btn" type="button" data-effects-toggle aria-pressed="true"></button>
       </div>
     </div>
@@ -41,7 +43,7 @@
       </form>
       <p class="tiny muted" style="margin:1.2rem 0 0">Sessions expire after 8 hours. Login attempts are rate limited.</p>
     </div>
-    <p class="center small" style="margin-top:1rem"><a href="../index.html">← Back to the candidate site</a></p>
+    <p class="center small" style="margin-top:1rem"><a href="../index.html"><span data-icon="arrow-left"></span> Back to the candidate site</a></p>
   </main>
 
   <script type="module" src="../assets/js/pages/admin-login.js"></script>

@@ -39,9 +39,12 @@ SPEC.md  DECISIONS.md  README.md
 | 4 | `details.html` | Full name (pre-filled), email, organisation, **country** (Namibia and Zambia first, then all), optional phone and job title. |
 | 5 | `instructions.html` | Rules, monitoring disclosure, **I understand and agree**, sound check, **Start test**. |
 | 6 | `exam.html` | The test (section 6). Requests fullscreen on start. |
-| 7 | `finished.html` | Confirmation only. Scores are not shown. |
+| 7 | `finished.html` | Confirmation only. Scores are not shown; offers **Keep this result**. |
+| 8 | `account/login.html` | Optional sign in, registration and account recovery. |
+| 9 | `dashboard.html` | Candidate's attempts and statuses. |
+| 10 | `result.html` | Printable report, available only after admin release. |
 
-The candidate receives a random UUID `attempt_id` and a secret `attempt_token` when requesting access. The token is stored in `localStorage` and sent as `X-Attempt-Token` on every candidate call. Only its SHA-256 hash is stored server-side. No sequential ids.
+The candidate receives a random UUID `attempt_id` and a secret `attempt_token` when requesting access. The token is stored in `localStorage` and sent as `X-Attempt-Token` on every candidate call. Only its SHA-256 hash is stored server-side. No sequential ids. Registration is optional and never required to sit an exam.
 
 ### 3.2 Admin flow
 
@@ -70,10 +73,10 @@ Seeded defaults for the first test:
 | Section | Type | Questions | Rule | Time per question | Marks each |
 |---|---|---|---|---|---|
 | A | Multiple choice | 40 | All mandatory, one at a time, no backtracking | 30 seconds | 1 |
-| B | Short answer | 15 | All mandatory, candidate chooses order; maximum 50 words | 1 minute 45 seconds | 2 |
-| C | Essay | 5 | Choose any 2; maximum 100 words each | 5 minutes | 15 |
+| B | Short answer | 15 | All mandatory, candidate chooses order; maximum 50 words | 1 minute 45 seconds | 1 |
+| C | Essay | 5 | Choose any 2; maximum 100 words each | 5 minutes | 1 |
 
-Total = 40 + 30 + 30 = **100** marks. Section timers total 56 minutes 15 seconds (40x30 seconds + 15x1 minute 45 seconds + 2x5 minutes). The server enforces a hard **60-minute overall deadline**, leaving a small buffer for question changes and timer grace. The admin and candidates see the 60-minute limit.
+Applicable maximum = 40 + 15 + 2 = **57** marks. Unserved Section C questions are not counted; the three unselected essays are never zero-mark penalties. Section timers total 56 minutes 15 seconds (40x30 seconds + 15x1 minute 45 seconds + 2x5 minutes). The server enforces a hard **60-minute overall deadline**, leaving a small buffer for question changes and timer grace. The admin and candidates see the 60-minute limit.
 
 ## 6. Exam behaviour
 
@@ -89,7 +92,7 @@ Total = 40 + 30 + 30 = **100** marks. Section timers total 56 minutes 15 seconds
 ### 6.2 Sections B and C — written
 
 - Picker of question numbers only, with status chips (available, in progress, submitted, expired, locked). Question text is hidden until chosen.
-- Clicking a number starts that question's timer immediately (10 min B, 15 min C). A banner says the timer started; digits plus a progress bar; soft tick each second (mutable).
+- Clicking a number starts that question's timer immediately (1 minute 45 seconds for B, 5 minutes for C). A banner says the timer started; digits plus a progress bar; soft tick each second (mutable).
 - One open question at a time. Early submit or auto-submit at time end locks the question for good and returns to the picker.
 - Answers autosave every 5 s so an auto-submit keeps whatever was typed.
 - Section B: all 15 mandatory; finishes when all are submitted or expired.
@@ -128,9 +131,11 @@ Text selection/copy on question text, paste/drop/cut into answer fields, right-c
 
 ## 8. Marking and results
 
-- MCQ is auto-scored on the server. Correct answers are never sent to candidates.
-- Short and essay answers are marked in `attempt-detail.html`: score 0–max per question and an optional comment, with word count and time used.
-- Totals: MCQ, written, total, percentage. The admin can release results per attempt.
+- MCQ is auto-scored on the server. Correct answers are never sent to candidates unless a test explicitly enables **Show answer keys**.
+- Short and essay answers are marked in `attempt-detail.html`: score 0–max per question and an optional comment, with word count and time used. Marking may happen before or after release and always recalculates the stored score.
+- Totals: MCQ, written, total, applicable maximum, percentage and grade. Default bands are A+ 75–100%, A 70–74%, B 60–69%, C 50–59%, D 40–49%, F below 40%; `GRADE_BANDS` can override them. The API recomputes stored grades from stored percentages on startup and after marking/releasing, so band changes take effect without editing attempt rows manually.
+- The admin releases results per attempt with optional remarks. Candidates see a printable report only while released; withdrawal hides it again.
+- Submitted attempts can be claimed after the fact with the secret attempt token and a matching email, or linked by an admin by candidate ID. Active attempts cannot be linked and there is no name-based matching.
 - CSV export: one row per attempt with details, section scores, total, violation counts and duration.
 
 ## 9. Candidate instructions (default, editable per test)
@@ -159,7 +164,7 @@ Text selection/copy on question text, paste/drop/cut into answer fields, right-c
 
 ## 11. Database
 
-`db/001_init.sql` creates: `tests`, `sections`, `questions`, `options`, `attempts`, `attempt_questions`, `answers`, `proctor_events`, `admin_audit`, with the UUID/timestamp fields and indexes from the original brief. Migrations are idempotent and run on server start, recorded in `schema_migrations`.
+`db/001_init.sql` creates: `tests`, `sections`, `questions`, `options`, `attempts`, `attempt_questions`, `answers`, `proctor_events`, `admin_audit`, with the UUID/timestamp fields and indexes from the original brief. `db/003_accounts_and_results.sql` adds candidate accounts/sessions/tokens, attempt linking, release remarks, stored grades and `answers.max_marks`. `db/004_claim_codes_and_reviews.sql` adds hashed one-time claim codes and per-question/whole-result review requests. Migrations are idempotent and run on server start, recorded in `schema_migrations`. `normalise-ransomware-marks.sql` is an opt-in data repair outside `db/` and is never applied automatically.
 
 ## 12. API outline (JSON, `/api`)
 
@@ -174,12 +179,24 @@ Text selection/copy on question text, paste/drop/cut into answer fields, right-c
 - `GET /attempts/:id/written/index`, `POST /:qid/open`, `PUT /:qid/draft`, `POST /:qid/submit`
 - `POST /attempts/:id/finish`
 
+**Candidate accounts (separate `X-Candidate-Token` bearer)**
+
+- `POST /accounts/register` (optional `claim_code`), `/accounts/login`, `/accounts/logout`
+- `POST /accounts/claim` (attempt token + matching email)
+- `POST /accounts/attempt-lookup` (email only; reports whether claimable attempts exist)
+- `POST /accounts/recovery/request`, `/accounts/recovery/confirm`
+- `GET /accounts/me`, `/accounts/overview`, `/accounts/leaderboard`, `/accounts/attempts/:id/result`
+- `POST /accounts/attempts`, `/accounts/attempts/:id/link`
+- `GET /accounts/attempts/:id/review-requests`, `POST /accounts/attempts/:id/review-requests`
+
 **Admin (JWT bearer)**
 
 - `POST /admin/login`, `GET /admin/overview`, `GET /admin/me`
 - Tests: list/create/read/update, publish, duplicate, sections bulk update, question CRUD + reorder, import preview/commit
 - `GET /admin/requests`, approve, deny
-- Attempts: list with filters, detail, events, cancel, allow-rewrite, delete, release, mark answer, export CSV
+- Attempts: list with filters, detail, events, cancel, allow-rewrite, delete, release/withdraw with remarks, mark answer, link to candidate, export CSV, issue claim code by email
+- Candidates: list/search, issue one-time recovery code, issue claim code by email
+- Review requests: list by status, resolve/reject with a candidate-facing response
 
 ## 13. Question import
 
@@ -193,14 +210,15 @@ Validation happens before saving; the admin sees a preview with row-level errors
 
 - bcrypt admin password from `ADMIN_PASSWORD_HASH`; rate-limited login; JWT HS256, 8 h.
 - Candidate tokens: 32 random bytes, only the hash stored, constant-time comparison.
+- Candidate accounts: bcrypt passwords (minimum 12 characters), 32-byte session tokens stored only as hashes, rotating one-time recovery codes with a 30-minute default TTL. Issuing a new recovery code invalidates earlier codes; confirming one revokes all existing sessions. Claim codes are one-time, hashed at rest, TTL-bound and only link submitted/expired attempts with the same verified email.
 - Parameterised SQL only; every body validated with zod; output escaped (no user data in `innerHTML` unescaped).
 - CORS restricted to `FRONTEND_ORIGIN`; helmet; security headers in `frontend/_headers`.
-- Correct answers and model answers never appear in candidate responses.
+- Correct answers and model answers never appear in candidate responses. Leaderboard rows are anonymous aliases only and never expose names, emails or candidate IDs.
 - Collect only the declared details plus IP and user agent; disclose monitoring and store `consent_at`; admin can delete an attempt and all its data.
 
 ## 15. Deployment
 
-Neon Postgres (pooled connection string with `sslmode=require`); Render web service rooted at `backend` (`npm ci`, `node src/server.js`, health check `/api/health`) using `render.yaml`; Cloudflare Pages with no build command and output directory `frontend`, then set `API_BASE` in `frontend/assets/js/config.js`.
+Neon Postgres (pooled connection string with `sslmode=require`); Render web service rooted at `backend` (`npm ci`, `node src/server.js`, health check `/api/health`) using `render.yaml`; Cloudflare Pages with no build command and output directory `frontend`, then set `API_BASE` in `frontend/assets/js/config.js`. Render must set `DATABASE_URL`, `JWT_SECRET`, `ADMIN_EMAIL`, `ADMIN_PASSWORD_HASH`, `FRONTEND_ORIGIN` and `TRUST_PROXY`; optional `GRADE_BANDS`, `CANDIDATE_SESSION_HOURS` and `RECOVERY_TTL_MINUTES` have safe defaults.
 
 ## 16. Seed data
 
@@ -212,4 +230,5 @@ Neon Postgres (pooled connection string with `sslmode=require`); Render web serv
 - Browser monitoring is a **deterrent and a log, not an unbreakable lock**. Photos of the screen, a second device, OS screenshots and determined technical users are not prevented.
 - Tab/window detection can produce false alarms (notifications, OS pop-ups). Review the log before deciding.
 - An internet drop and reload still triggers the refresh lock; the admin can allow a rewrite.
+- Accounts are optional and results are not discoverable by name. A token lost before submission cannot be reconstructed; admin evidence/linking is the only recovery path.
 - Free hosting tiers cold-start. Do a full dry run before exam day.

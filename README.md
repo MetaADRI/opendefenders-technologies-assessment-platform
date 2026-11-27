@@ -16,10 +16,13 @@ The full product contract is in [SPEC.md](SPEC.md); implementation choices are i
   assets/css/          theme, effects, exam and admin styles
   assets/js/           config, api helper, theme, effects, audio, page scripts
 /backend               Express API
-  src/routes/          public, candidate (exam engine side), admin
-  src/services/        expiry helpers and scoring
-  test/                node:test unit tests
-/db/001_init.sql       schema (auto-migrated on start)
+  src/routes/          public, candidate (exam engine), admin, accounts
+  src/services/        expiry helpers, scoring and result payloads
+  test/                node:test unit and API integration suites
+/db/001_init.sql       original schema (auto-migrated on start)
+/db/003_accounts_and_results.sql  additive accounts/results schema (auto-migrated on start)
+/db/004_claim_codes_and_reviews.sql  additive claim-code and review-request schema (auto-migrated on start)
+normalise-ransomware-marks.sql    opt-in data fix for databases created before the 1-mark change
 render.yaml            Render blueprint
 ```
 
@@ -43,7 +46,13 @@ JWT_SECRET=<long random string>
 ADMIN_EMAIL=you@example.com
 ADMIN_PASSWORD_HASH=<generated below>
 FRONTEND_ORIGIN=http://localhost:8080
+# Optional, with defaults:
+GRADE_BANDS=
+CANDIDATE_SESSION_HOURS=12
+RECOVERY_TTL_MINUTES=30
 ```
+
+`GRADE_BANDS` is a JSON array such as `[{"grade":"A+","min":75},{"grade":"A","min":70},{"grade":"B","min":60},{"grade":"C","min":50},{"grade":"D","min":40},{"grade":"F","min":0}]`. Leave it blank to use those defaults.
 
 Generate the password hash:
 
@@ -80,6 +89,7 @@ Useful scripts (all in `backend/`):
 | `npm test` | unit tests + end-to-end API suite on embedded Postgres |
 | `npm run migrate` | run migrations only |
 | `npm run seed` | create the seeded tests if missing |
+| `npm run recompute-results` | recalculate stored scores/grades after a marks repair |
 | `npm run hash-password -- "…"` | print `ADMIN_PASSWORD_HASH` |
 
 ## First test setup
@@ -91,6 +101,16 @@ Useful scripts (all in `backend/`):
 5. Add or edit questions and reorder them with the arrow buttons. Question numbers are global within the test.
 6. Publish the test. It now appears on the candidate tests page.
 7. Keep `admin/dashboard.html` open during the exam. Approve requests as they arrive.
+
+### Candidate accounts and results
+
+Registration is optional and never blocks an exam. A candidate can keep an attempt token-only flow, then use **Keep this result** on `finished.html` to create an account or sign in and claim that submitted attempt. Claiming requires the secret attempt token and a matching email; there is no name-based matching. Active attempts cannot be linked.
+
+Candidates can return through `/account/login.html` to `/dashboard.html` to see attempts, status, released reports, a performance snapshot and an anonymous leadership scoreboard. The scoreboard uses generated aliases such as `Candidate 014`, shows one best released result per candidate and never shows names, emails or candidate IDs. Reports are available only after an admin releases them on the attempt detail page. Admin release remarks are shown in the report. Answer keys/model answers are hidden by default and appear only when the test's **Show answer keys** setting is enabled. A released report also lets the candidate request a whole-result or per-question review; the request appears on the attempt detail page for an admin response.
+
+The **I attempted a test before** tab checks whether an email has claimable attempts without revealing attempt details. If attempts exist, the candidate must enter a one-time admin-issued claim code before creating an account; the code links all unlinked attempts for that email and the candidate lands on the dashboard. If no attempts exist, the page says `No test attempted. Create an account.` Admins can issue these codes from attempt detail or `admin/candidates.html`, link an unsafe/unclaimable submitted attempt using an existing candidate account, and issue a one-time recovery code from `admin/candidates.html`. All linking, claim-code, recovery, review, marking and release actions are audited.
+
+If an existing database was seeded before the ransomware assessment changed to 1 mark per written question, run `normalise-ransomware-marks.sql` manually during a maintenance window (it refuses while active attempts exist), then run `npm run recompute-results`. The script is deliberately outside `db/` and is never applied automatically. The API also recomputes stored grades from percentages on startup using the current `GRADE_BANDS`, so databases that applied `003` before the grade backfill are corrected on the next deploy.
 
 ### Import format
 
@@ -114,8 +134,8 @@ JSON:
   },
   {
     "section": "B", "number": 41, "type": "short",
-    "prompt": "Explain chain of custody.", "marks": 2,
-    "model_answer": "A written record of who held the evidence and when…"
+     "prompt": "Explain chain of custody.", "marks": 1,
+     "model_answer": "A written record of who held the evidence and when…"
   }
 ]
 ```
@@ -140,7 +160,7 @@ Either use the blueprint (`render.yaml` at the repo root: **New → Blueprint**)
 - Build: `npm ci`
 - Start: `node src/server.js`
 - Health check: `/api/health`
-- Environment: `NODE_ENV=production`, `DATABASE_URL`, `JWT_SECRET`, `ADMIN_EMAIL`, `ADMIN_PASSWORD_HASH`, `FRONTEND_ORIGIN`, `TRUST_PROXY=true`
+- Environment: `NODE_ENV=production`, `DATABASE_URL`, `JWT_SECRET`, `ADMIN_EMAIL`, `ADMIN_PASSWORD_HASH`, `FRONTEND_ORIGIN`, `TRUST_PROXY=true`; optional `GRADE_BANDS`, `CANDIDATE_SESSION_HOURS`, `RECOVERY_TTL_MINUTES`
 
 Generate `ADMIN_PASSWORD_HASH` locally with `npm run hash-password -- "…"` and paste the printed value (including the `$2…` prefix).
 
@@ -168,6 +188,8 @@ Free Render instances sleep. Before an exam, open `/api/health` a few minutes ea
 - [ ] Seed ran; both tests exist.
 - [ ] Publish a test and open the site as a candidate.
 - [ ] CORS allows the site and rejects anything else.
+- [ ] Register/sign in, claim a submitted attempt, release it as admin, and open `/result.html`.
+- [ ] Confirm answer keys stay hidden unless **Show answer keys** is enabled.
 - [ ] A full dry run with one candidate before exam day.
 
 ## Monitoring and privacy
@@ -180,8 +202,9 @@ The exam page logs only: tab hidden/visible and time away, window blur/focus, fu
 - Tab/window detection can produce false alarms (notifications, OS pop-ups). Review the log before deciding.
 - An internet drop followed by a reload still triggers the refresh lock. The admin can allow a rewrite, which creates a new attempt and keeps the old one for audit.
 - Free hosting tiers cold-start. Warm the API and do a full dry run before the exam.
-- `npm test` runs unit tests plus an end-to-end API suite against an embedded Postgres (PGlite, dev-only): real migrations, the candidate flow, deadline grace and expiry, the essay limit, the refresh lock and rewrite, MCQ scoring, marking and the CSV export. Neon/Render hosting itself is not exercised, so still do a dry run in the deployed environment.
-- Results are not shown to candidates yet. `results_released` is stored for the future result page.
+- `npm test` runs unit tests plus API integration suites against an embedded Postgres (PGlite, dev-only): real migrations, the candidate flow, deadline grace and expiry, the essay limit, the refresh lock and rewrite, MCQ scoring, marking, candidate accounts/claiming/recovery/linking, claim codes, anonymous leaderboard, review requests, result release and the CSV export. Neon/Render hosting itself is not exercised, so still do a dry run in the deployed environment.
+- Accounts are for retrieving and protecting results, not for forcing registration. A lost attempt token cannot be recovered by name; an admin must verify identity and issue a claim code or link the submitted attempt.
+- `normalise-ransomware-marks.sql` is opt-in and only for databases seeded with the older 2/15-mark values. It is not a migration and must be reviewed before use.
 
 ## Manual QA checklist
 
@@ -197,7 +220,12 @@ Candidate:
 - [ ] Finish warns about unused essays and refuses while Section B is incomplete.
 - [ ] Tab switch/blur/fullscreen exit/copy/paste/right-click are blocked or logged; paste into the textarea is blocked.
 - [ ] Refreshing the exam page shows the locked screen.
-- [ ] Finished page shows no score.
+- [ ] Finished page shows no score, but offers **Keep this result** and links to sign in.
+- [ ] Register/sign in, see the attempt on the dashboard, and confirm unreleased reports stay hidden.
+- [ ] A mismatched email cannot claim an attempt with someone else's token.
+- [ ] `I attempted a test before` reports no attempts for a new email and requires an admin code for emails with unlinked attempts.
+- [ ] Dashboard shows remarks, performance snapshot and an anonymous leaderboard with the signed-in attempt highlighted.
+- [ ] A released report can submit a question review request and show the admin response after submission.
 
 Admin:
 
@@ -206,7 +234,13 @@ Admin:
 - [ ] Add/edit/delete/reorder questions; CSV and JSON import preview then commit.
 - [ ] Approve/deny requests; dashboard chimes and flashes on a new request.
 - [ ] Live table shows current question, violations and last heartbeat.
-- [ ] Attempt detail shows the timeline, answers, auto-score, marking panel, totals and percentage.
+- [ ] Attempt detail shows the timeline, answers, auto-score, marking panel, applicable maximum, totals, percentage and grade.
+- [ ] Marking after release updates the report and logs an audit event.
+- [ ] Release/withdraw with remarks; candidates see the report only while released.
+- [ ] Candidate directory shows accounts, issues one-time recovery codes and can issue claim codes by attempt email.
+- [ ] Attempt detail shows review requests and can resolve or reject them with a candidate-facing response.
+- [ ] Legacy submitted attempts can be linked by candidate ID, but active attempts are refused.
+- [ ] Show answer keys is off by default and only changes reports when enabled.
 - [ ] Cancel, allow rewrite and delete behave as described; rewrite moves the candidate on.
 - [ ] CSV export downloads.
 
@@ -220,8 +254,11 @@ Visual and accessibility:
 
 ## Troubleshooting
 
-- **“Cannot reach the server”** — `API_BASE` in `frontend/assets/js/config.js` or the API is asleep/down.
+- **“Cannot reach the server”** — `API_BASE` in `frontend/assets/js/config.js` or the API is asleep/down. If the admin page loaded before a config change, hard-refresh and purge Cloudflare's cached `/assets/*.js`.
 - **CORS error in production** — set `FRONTEND_ORIGIN` to the exact Pages origin (scheme + host, no trailing slash) and redeploy the API.
+- **“Result not available yet”** — the admin has not released that attempt, or it was withdrawn.
+- **Claim says token/email mismatch** — the account email must match the attempt email exactly; an admin can link by candidate ID after verification.
+- **Claim code is invalid or expired** — codes are one-time, expire after `RECOVERY_TTL_MINUTES`, and only work when that email still has unlinked attempts; issue a new code from attempt detail or the candidate directory.
 - **Login fails** — `ADMIN_EMAIL` must match exactly, and the hash must come from `npm run hash-password`, not a plain password.
 - **“Test not available”** — publish the test first and make sure it has questions.
 - **Wrong timings** — edit the section times in minutes; the server stores seconds.

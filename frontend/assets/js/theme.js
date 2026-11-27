@@ -1,3 +1,6 @@
+import { icon } from './icons.js';
+import { initUi } from './ui.js';
+
 const KEY = 'assesshub_theme';
 
 export function currentTheme() {
@@ -10,8 +13,8 @@ export function applyTheme(theme) {
   document.documentElement.dataset.theme = theme;
   document.querySelectorAll('[data-theme-toggle]').forEach((btn) => {
     const dark = theme === 'dark';
-    btn.innerHTML = dark ? '☀️ <span class="label-md">Light</span>' : '🌙 <span class="label-md">Dark</span>';
-    btn.setAttribute('aria-label', dark ? 'Switch to light theme' : 'Switch to dark theme');
+    btn.innerHTML = `${icon(dark ? 'sun' : 'moon')}<span class="label-md">${dark ? 'Light' : 'Dark'}</span>`;
+    btn.setAttribute('aria-label', 'Theme');
     btn.setAttribute('aria-pressed', String(dark));
   });
 }
@@ -35,6 +38,7 @@ export function initTheme() {
   window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', (e) => {
     if (!localStorage.getItem(KEY)) applyTheme(e.matches ? 'dark' : 'light');
   });
+  initUi();
 }
 
 initTheme();

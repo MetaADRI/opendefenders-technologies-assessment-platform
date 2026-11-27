@@ -16,7 +16,7 @@
 <body>
   <div id="admin-header"></div>
   <main class="page container" id="page-content">
-    <p class="small" style="margin-bottom:.6rem"><a href="attempts.html">← All attempts</a></p>
+    <p class="small" style="margin-bottom:.6rem"><a href="attempts.html"><span data-icon="arrow-left"></span> All attempts</a></p>
     <div class="page-head">
       <div>
         <div class="row" id="status-row" style="margin-bottom:.35rem"></div>
@@ -48,6 +48,27 @@
         </div>
       </div>
       <ul class="timeline" id="timeline"><li>Loading…</li></ul>
+    </section>
+
+    <section class="card section-card">
+      <div class="card-head"><h2>Result release</h2><span class="badge grey" id="release-badge">Not released</span></div>
+      <div class="field"><label for="release-remarks">Remarks shown to the candidate</label><textarea id="release-remarks" rows="3" maxlength="4000" placeholder="Optional feedback or context for the released report"></textarea></div>
+      <div class="btn-row"><button class="btn sm" type="button" id="release-btn">Release results</button></div>
+    </section>
+
+    <section class="card section-card">
+      <div class="card-head"><h2>Candidate account</h2><span class="small muted">Link only after submission; never by name.</span></div>
+      <dl class="kv" id="account-details"></dl>
+      <div class="field"><label for="link-candidate-id">Link by candidate ID</label><input type="text" id="link-candidate-id" placeholder="UUID from Candidates" autocomplete="off"></div>
+      <div class="btn-row">
+        <button class="btn secondary sm" type="button" id="link-candidate">Link account</button>
+        <button class="btn ghost sm" type="button" id="claim-code-btn">Issue claim code</button>
+      </div>
+    </section>
+
+    <section class="card section-card">
+      <div class="card-head"><h2>Review requests</h2><span class="badge grey" id="review-count">0</span></div>
+      <div id="review-requests"><div class="empty-sm">Loading…</div></div>
     </section>
 
     <section class="card section-card">

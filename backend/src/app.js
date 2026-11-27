@@ -7,13 +7,15 @@ import { errorHandler } from './lib/http.js';
 import { publicRouter } from './routes/public.js';
 import { candidateRouter } from './routes/candidate.js';
 import { adminRouter } from './routes/admin.js';
+import { accountsRouter } from './routes/accounts.js';
 
 export function createApp(db) {
   const app = express();
   app.disable('x-powered-by');
   if (config.trustProxy) app.set('trust proxy', 1);
 
-  const allowedOrigins = config.frontendOrigin.split(',').map((s) => s.trim()).filter(Boolean);
+  let allowedOrigins = config.frontendOrigin.split(',').map((s) => s.trim()).filter(Boolean);
+  if (config.nodeEnv === 'production' && allowedOrigins.includes('*')) allowedOrigins = [];
   app.use(cors({
     origin(origin, callback) {
       if (!origin) return callback(null, true);
@@ -24,7 +26,7 @@ export function createApp(db) {
       return callback(new Error('Origin not allowed'));
     },
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
-    allowedHeaders: ['Content-Type', 'Authorization', 'X-Attempt-Token'],
+    allowedHeaders: ['Content-Type', 'Authorization', 'X-Attempt-Token', 'X-Candidate-Token'],
     maxAge: 86400,
   }));
   app.use(helmet({ crossOriginResourcePolicy: { policy: 'cross-origin' } }));
@@ -41,6 +43,7 @@ export function createApp(db) {
   app.use('/api', publicRouter(db));
   app.use('/api', candidateRouter(db));
   app.use('/api', adminRouter(db));
+  app.use('/api', accountsRouter(db));
 
   app.use((_req, res) => res.status(404).json({ error: 'Not found' }));
   app.use(errorHandler);

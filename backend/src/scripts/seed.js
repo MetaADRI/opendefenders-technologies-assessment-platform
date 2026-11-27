@@ -23,8 +23,8 @@ const DEMO_INSTRUCTIONS = `This is a demonstration assessment. Read the section 
 
 const MAIN_SECTIONS = [
   { code: 'A', title: 'Multiple choice', type: 'mcq', time_per_question_sec: 30, mandatory: true, choose_n: null, marks_per_question: 1, position: 1 },
-  { code: 'B', title: 'Short answer', type: 'short', time_per_question_sec: 105, mandatory: true, choose_n: null, marks_per_question: 2, position: 2 },
-  { code: 'C', title: 'Essay', type: 'essay', time_per_question_sec: 300, mandatory: false, choose_n: 2, marks_per_question: 15, position: 3 },
+  { code: 'B', title: 'Short answer', type: 'short', time_per_question_sec: 105, mandatory: true, choose_n: null, marks_per_question: 1, position: 2 },
+  { code: 'C', title: 'Essay', type: 'essay', time_per_question_sec: 300, mandatory: false, choose_n: 2, marks_per_question: 1, position: 3 },
 ];
 
 const MAIN_QUESTIONS_PATH = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../data/ransomware-assessment.json');
@@ -115,7 +115,7 @@ export async function seedDatabase() {
           'Advanced Ransomware Training - Windhoek, Hotel Thuringerhof - 23-27 November 2026. Topics: ransomware threats; detection and monitoring; incident response; digital forensics; recovery. Includes three weeks of free online follow-up training.',
           INSTRUCTIONS,
           JSON.stringify({ violation_policy: 'warn', violation_limit: 5, shuffle_options: false,
-            max_words: { short: 50, essay: 100 }, overall_duration_minutes: 60 }),
+            max_words: { short: 50, essay: 100 }, overall_duration_minutes: 60, show_answer_keys: false }),
         ],
       );
       const sectionIds = await insertSections(client, test.rows[0].id, MAIN_SECTIONS);

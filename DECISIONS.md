@@ -58,7 +58,7 @@ The candidate country dropdown is in `frontend/assets/js/countries.js`, with Nam
 
 The static site cannot know the Render URL at build time (it is set in `config.js`), so `frontend/_headers` allows `https:` for `connect-src` and `http://localhost:4000` for local development. Once the API host is fixed, narrow this to that exact origin.
 
-## 15. No overall exam deadline
+## 15. Overall exam deadline is enforced
 
 The assessment stores an overall deadline when the candidate starts. The server expires the attempt at the deadline, including any open written answer.
 
@@ -73,3 +73,43 @@ After the last written question is submitted the candidate returns to the picker
 ## 17. Node 20+ requirement, tested on Node 25
 
 `backend/package.json` requires Node >= 20. The implementation uses `fetch` only in the browser and no Node-25-only APIs, but local verification ran on Node 25.
+
+## 19. Accounts are opt-in result recovery, not an exam gate
+
+`db/003_accounts_and_results.sql` adds accounts additively. Candidates can still use an attempt token alone for the entire exam. Accounts exist so a submitted attempt can be claimed after the fact and a released report retrieved later. Registration is never required before starting an exam.
+
+## 20. Attempt ownership is by token + exact email, never by name
+
+`POST /accounts/claim` requires the secret attempt token from `finished.html` and a candidate email matching the attempt email. This deliberately rejects name-only claims, which are too easy to guess in a class setting. Active attempts cannot be linked; only `submitted` and `expired` attempts can.
+
+## 21. Admins can link legacy attempts and issue recovery codes
+
+For unsafe or unclaimable attempts, attempt detail links a submitted attempt to an existing candidate by candidate ID only. The candidate directory issues a one-time recovery code after identity verification; issuing another code invalidates earlier ones, and confirming it rotates the password and revokes all candidate sessions. Both actions are audited.
+
+## 22. Results require explicit release and can be withdrawn
+
+`results_released`, `released_at` and `release_remarks` are per attempt. Candidates cannot access a report before release or after withdrawal. Marking is allowed after release and recomputes totals, percentage and grade immediately, so late corrections do not require unlinking or deleting the attempt.
+
+## 23. Answer keys stay administrator-only by default
+
+Result payloads omit correct options and model answers unless a test's `show_answer_keys` setting is enabled. It is seeded as `false` and toggled in test edit. This keeps the existing "correct answers never leave the server for candidates" guarantee intact.
+
+## 24. Applicable maximum is 57 marks for the ransomware assessment
+
+Sections B and C are seeded at 1 mark each, so the served set is 40 MCQ + 15 short + 2 essays = 57. Scoring uses only questions actually served, capped by `choose_n`; unselected essays are neither zero-mark penalties nor part of the denominator. `backend/test/scoring.test.js` locks this in.
+
+## 25. Old marks data is repaired manually, not by auto-migration
+
+Databases seeded before the 1-mark change keep their original values. `normalise-ransomware-marks.sql` lives at the repo root, not in `db/`, so server startup never changes historical marks silently. It checks for active attempts first; after review and execution, `npm run recompute-results` refreshes stored scores and grades. Stored grades are always derived in code from percentages on startup, using the current `GRADE_BANDS`, so the migration does not hardcode bands and databases that already applied `003` are corrected on restart.
+
+## 26. Old attempts are claimed by email plus an admin code
+
+`POST /accounts/attempt-lookup` only says whether an email has unlinked submitted/expired attempts. If it does, registration requires a one-time claim code issued by an admin from attempt detail or the candidate directory. The code links every unlinked submitted/expired attempt with that exact email and is stored only as a hash; in-progress or approved attempts are never transferred. This preserves the no-name-matching rule while recovering attempts whose secret token was lost.
+
+## 27. The leaderboard is anonymous
+
+`GET /accounts/leaderboard` returns one best released attempt per candidate, top 20, with generated aliases such as `Candidate 014` and an `is_you` flag for the signed-in candidate. It deliberately omits names, emails, candidate IDs and attempt tokens so result comparison does not become a public directory.
+
+## 28. Grade disputes are specific and visible on the attempt
+
+Released reports can request review of a whole result or one served question. Requests are stored with candidate/attempt/question context, appear in admin attempt detail, and carry a status plus candidate-facing response. Marking corrections remain separate admin actions so a dispute does not silently change a score.
