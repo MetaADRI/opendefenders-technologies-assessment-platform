@@ -1,9 +1,16 @@
 import {
-  accountApi, clearCandidateSession, escapeHtml, formatDate, phaseBadge,
-  requireCandidateSession, saveAttempt, toast,
+  accountApi, candidateAccountSession, clearCandidateSession, escapeHtml, formatDate,
+  phaseBadge, pixelAvatarDataUrl, requireCandidateSession, saveAttempt, toast,
 } from '../api.js';
 
 requireCandidateSession();
+
+const identity = candidateAccountSession();
+const avatarSlot = document.getElementById('candidate-avatar');
+if (avatarSlot && identity.token) {
+  avatarSlot.title = identity.name || identity.email || 'Candidate';
+  avatarSlot.innerHTML = `<img class="pixel-avatar" src="${pixelAvatarDataUrl(identity.id || identity.email || identity.token)}" alt="">`;
+}
 
 const welcomeEl = document.getElementById('welcome');
 const testsEl = document.getElementById('tests');

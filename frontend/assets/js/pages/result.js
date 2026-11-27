@@ -57,6 +57,29 @@ if (!id) {
       </section>
       <p class="small muted no-print">This report was generated from the released result. Contact the administrator if any detail appears incorrect.</p>`;
 
+    const summary = [
+      'OpenDefenders Technologies — assessment result summary',
+      `Assessment: ${a.test_name}`,
+      `Candidate: ${a.candidate_name}`,
+      `Reference: ${a.id}`,
+      `Final score: ${a.total_score ?? '—'} / ${a.max_marks ?? '—'}`,
+      `Percentage: ${pct}`,
+      `Grade: ${a.grade || '—'}`,
+      `Released: ${formatDate(a.released_at)}`,
+    ].join('\n');
+
+    document.getElementById('download-summary').addEventListener('click', () => {
+      const blob = new Blob([summary], { type: 'text/plain;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `result-summary-${a.id.slice(0, 8)}.txt`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    });
+
     async function loadReviews() {
       const hostList = document.getElementById('review-list');
       try {

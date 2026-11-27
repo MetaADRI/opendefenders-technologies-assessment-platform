@@ -1,4 +1,5 @@
 import { api, attemptSession, saveCandidateSession } from '../api.js';
+import { showOrbitLoader } from '../session-ui.js';
 
 const errorEl = document.getElementById('auth-error');
 const messageEl = document.getElementById('auth-message');
@@ -37,8 +38,8 @@ for (const btn of document.querySelectorAll('.tab')) {
   btn.addEventListener('click', () => selectTab(btn.dataset.tab));
 }
 
-async function finish(token) {
-  saveCandidateSession(token);
+async function finish(token, data = {}) {
+  saveCandidateSession(token, data.candidate || {});
   const attempt = attemptSession();
   if (attempt.id && attempt.token) {
     try {
@@ -49,6 +50,8 @@ async function finish(token) {
       messageEl.textContent = `Signed in, but the previous attempt was not linked: ${err.message}`;
     }
   }
+  showOrbitLoader('Opening your dashboard…');
+  await new Promise((resolve) => setTimeout(resolve, 850));
   location.replace('../dashboard.html');
 }
 
@@ -63,7 +66,7 @@ forms.login.addEventListener('submit', async (e) => {
         password: document.getElementById('login-password').value,
       },
     });
-    await finish(data.token);
+    await finish(data.token, data);
   } catch (err) { fail(err); }
 });
 
@@ -91,7 +94,7 @@ forms.register.addEventListener('submit', async (e) => {
         password,
       },
     });
-    await finish(data.token);
+    await finish(data.token, data);
   } catch (err) { fail(err); }
 });
 
@@ -133,7 +136,7 @@ forms.claim.addEventListener('submit', async (e) => {
         claim_code: document.getElementById('claim-code').value,
       },
     });
-    await finish(data.token);
+    await finish(data.token, data);
   } catch (err) { fail(err); }
 });
 

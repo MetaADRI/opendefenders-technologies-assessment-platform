@@ -9,6 +9,9 @@ const ADMIN_EMAIL = 'assesshub_admin_email';
 const ADMIN_LAST_ACTIVITY = 'assesshub_admin_last_activity';
 const ADMIN_IDLE_SECONDS = 'assesshub_admin_idle_seconds';
 const CANDIDATE_TOKEN = 'assesshub_candidate_token';
+const CANDIDATE_ID = 'assesshub_candidate_id';
+const CANDIDATE_NAME = 'assesshub_candidate_name';
+const CANDIDATE_EMAIL = 'assesshub_candidate_email';
 
 export function saveAttempt(attemptId, token) {
   localStorage.setItem(ATTEMPT_ID, attemptId);
@@ -95,15 +98,61 @@ export function requireAdmin() {
 }
 
 export function candidateAccountSession() {
-  return { token: localStorage.getItem(CANDIDATE_TOKEN) };
+  return {
+    token: localStorage.getItem(CANDIDATE_TOKEN),
+    id: localStorage.getItem(CANDIDATE_ID),
+    name: localStorage.getItem(CANDIDATE_NAME),
+    email: localStorage.getItem(CANDIDATE_EMAIL),
+  };
 }
 
-export function saveCandidateSession(token) {
+export function saveCandidateSession(token, candidate = {}) {
   localStorage.setItem(CANDIDATE_TOKEN, token);
+  const id = candidate.id ? String(candidate.id) : '';
+  const name = candidate.full_name || candidate.name ? String(candidate.full_name || candidate.name) : '';
+  const email = candidate.email ? String(candidate.email) : '';
+  if (id) localStorage.setItem(CANDIDATE_ID, id); else localStorage.removeItem(CANDIDATE_ID);
+  if (name) localStorage.setItem(CANDIDATE_NAME, name); else localStorage.removeItem(CANDIDATE_NAME);
+  if (email) localStorage.setItem(CANDIDATE_EMAIL, email); else localStorage.removeItem(CANDIDATE_EMAIL);
 }
 
 export function clearCandidateSession() {
   localStorage.removeItem(CANDIDATE_TOKEN);
+  localStorage.removeItem(CANDIDATE_ID);
+  localStorage.removeItem(CANDIDATE_NAME);
+  localStorage.removeItem(CANDIDATE_EMAIL);
+}
+
+export function pixelAvatarDataUrl(seed) {
+  const text = String(seed || 'anonymous');
+  let hash = 2166136261;
+  for (let i = 0; i < text.length; i += 1) {
+    hash ^= text.charCodeAt(i);
+    hash = Math.imul(hash, 16777619);
+  }
+  let state = hash >>> 0;
+  const random = () => {
+    state += 0x6D2B79F5;
+    let value = state;
+    value = Math.imul(value ^ (value >>> 15), value | 1);
+    value ^= value + Math.imul(value ^ (value >>> 7), value | 61);
+    return ((value ^ (value >>> 14)) >>> 0) / 4294967296;
+  };
+  const palette = ['#0874d1', '#008f9b', '#075ba8', '#12805b', '#a96008', '#58aaf3'];
+  const primary = palette[Math.floor(random() * palette.length)];
+  const accent = palette[Math.floor(random() * palette.length)];
+  const cells = [];
+  for (let y = 0; y < 8; y += 1) {
+    for (let x = 0; x < 4; x += 1) {
+      const roll = random();
+      if (roll < 0.38 && cells.length) continue;
+      const color = roll > 0.78 ? accent : primary;
+      cells.push(`<rect x="${x}" y="${y}" width="1" height="1" fill="${color}"/>`);
+      if (x !== 3) cells.push(`<rect x="${7 - x}" y="${y}" width="1" height="1" fill="${color}"/>`);
+    }
+  }
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 8 8" shape-rendering="crispEdges">${cells.join('')}</svg>`;
+  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
 }
 
 export function requireCandidateSession() {

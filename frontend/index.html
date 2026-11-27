@@ -11,6 +11,7 @@
   <script type="module" src="assets/js/theme.js"></script>
   <script type="module" src="assets/js/effects.js"></script>
   <script type="module" src="assets/js/audio.js"></script>
+  <script type="module" src="assets/js/session-ui.js"></script>
 </head>
 <body>
   <header class="site-header">
@@ -20,7 +21,8 @@
         <button class="icon-btn" type="button" data-theme-toggle aria-label="Toggle theme"></button>
         <button class="icon-btn" type="button" data-sound-toggle aria-pressed="true" title="Ambient music"></button>
         <button class="icon-btn" type="button" data-effects-toggle aria-pressed="true" title="Background effects"></button>
-        <a class="icon-btn" href="account/login.html" title="Candidate sign in">Login</a>
+        <span class="session-panel" id="session-panel"></span>
+        <a class="icon-btn" id="login-link" href="account/login.html" title="Candidate sign in">Login</a>
       </div>
     </div>
   </header>
@@ -28,6 +30,7 @@
     <section class="hero container">
       <div class="hero-brand"><img src="assets/img/brand-mark.png" alt=""><div><strong>OpenDefenders Technologies</strong><span>SECURING THE DIGITAL FUTURE</span></div></div>
       <span class="eyebrow"><span class="dot"></span>Monitored online assessments</span>
+      <span class="orbit-loader orbit-inline" aria-hidden="true"><span class="orbit-stage"><span class="orbit-circle orbit-a"></span><span class="orbit-circle orbit-b"></span><span class="orbit-core"></span></span></span>
       <h1>Demonstrate your knowledge with confidence.</h1>
       <p class="lede">AssessHub hosts secure, monitored assessments from OpenDefenders Technologies. Review the available tests, request access, and wait for administrator approval before you begin.</p>
       <div class="btn-row" style="margin-top:1.35rem">

@@ -10,6 +10,7 @@ import {
   adminTimeoutUrl,
   touchAdminActivity,
   escapeHtml,
+  pixelAvatarDataUrl,
 } from './api.js';
 import { refreshTheme } from './theme.js';
 import { refreshEffects } from './effects.js';
@@ -103,6 +104,11 @@ export async function initAdminPage(active) {
     header.querySelector('#admin-nav').innerHTML = NAV.map(([href, label, key]) =>
       `<a href="${href}" class="${key === active ? 'active' : ''}" ${key === active ? 'aria-current="page"' : ''}>${label}</a>`).join('');
     header.querySelector('#admin-email').textContent = name;
+    const avatarSlot = header.querySelector('#admin-avatar-slot');
+    if (avatarSlot) {
+      avatarSlot.title = name || 'Administrator';
+      avatarSlot.innerHTML = `<img class="pixel-avatar" src="${pixelAvatarDataUrl(adminSession().email || adminSession().token || 'administrator')}" alt="">`;
+    }
     header.querySelector('#logout').addEventListener('click', () => performLogout(false));
     refreshTheme();
     refreshEffects();
@@ -128,6 +134,7 @@ export function adminHeader() {
       <a class="brand" href="dashboard.html"><img class="brand-mark" src="../assets/img/brand-mark.png" alt=""><span class="brand-copy"><strong>OpenDefenders</strong><span>Assessment platform</span></span></a>
       <nav class="admin-nav" id="admin-nav" aria-label="Admin sections"></nav>
       <div class="header-actions">
+        <span class="session-avatar-slot" id="admin-avatar-slot"></span>
         <span class="small muted label-md" id="admin-email"></span>
         <button class="icon-btn" type="button" data-theme-toggle aria-label="Toggle theme"></button>
         <button class="icon-btn" type="button" data-sound-toggle aria-pressed="true"></button>
