@@ -10,26 +10,26 @@
   position: absolute;
   border-radius: 50%;
   filter: blur(60px);
-  opacity: 0.16;
+  opacity: 0.1;
   will-change: transform;
   animation: orb-drift var(--dur, 55s) ease-in-out infinite alternate;
 }
-:root[data-theme='dark'] .fx-orb { opacity: 0.2; }
-.fx-orb.blue { background: radial-gradient(circle at 35% 35%, #2b7bff, rgba(43, 123, 255, 0) 70%); }
-.fx-orb.teal { background: radial-gradient(circle at 50% 50%, #00b7a8, rgba(0, 183, 168, 0) 70%); }
-.fx-orb.violet { background: radial-gradient(circle at 50% 50%, #7b6bff, rgba(123, 107, 255, 0) 70%); }
+:root[data-theme='dark'] .fx-orb { opacity: 0.13; }
+.fx-orb.blue { background: radial-gradient(circle at 35% 35%, #2586e5, rgba(37, 134, 229, 0) 70%); }
+.fx-orb.teal { background: radial-gradient(circle at 50% 50%, #19aab2, rgba(25, 170, 178, 0) 70%); }
+.fx-orb.violet { background: radial-gradient(circle at 50% 50%, #527ba7, rgba(82, 123, 167, 0) 70%); }
 .fx-neon {
   position: absolute;
   width: 34vw;
   height: 26vh;
   border-radius: 50%;
   filter: blur(70px);
-  opacity: 0.12;
+  opacity: 0.08;
   animation: neon-breathe var(--neon-dur, 9s) ease-in-out infinite;
 }
-.fx-neon.one { top: -8vh; right: -6vw; background: #1f7dff; animation-delay: -2s; }
-.fx-neon.two { bottom: -10vh; left: -8vw; background: #00c2b2; animation-delay: -5s; }
-.fx-neon.three { top: 40%; left: 60%; background: #8a7bff; opacity: 0.07; animation-delay: -7s; }
+.fx-neon.one { top: -8vh; right: -6vw; background: #267ed1; animation-delay: -2s; }
+.fx-neon.two { bottom: -10vh; left: -8vw; background: #159aa5; animation-delay: -5s; }
+.fx-neon.three { top: 40%; left: 60%; background: #547da5; opacity: 0.045; animation-delay: -7s; }
 
 @keyframes orb-drift {
   0% { transform: translate3d(0, 0, 0) scale(1); }
@@ -37,8 +37,8 @@
   100% { transform: translate3d(calc(var(--dx, 4vw) * -0.6), calc(var(--dy, -5vh) * -1.2), 0) scale(0.96); }
 }
 @keyframes neon-breathe {
-  0%, 100% { opacity: 0.05; transform: scale(1); }
-  50% { opacity: 0.16; transform: scale(1.12); }
+  0%, 100% { opacity: 0.035; transform: scale(1); }
+  50% { opacity: 0.1; transform: scale(1.1); }
 }
 
 :root[data-effects='off'] .fx-layer { display: none; }

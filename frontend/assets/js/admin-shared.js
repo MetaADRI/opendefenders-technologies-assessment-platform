@@ -42,7 +42,7 @@ export function adminHeader() {
   return `
   <header class="site-header admin-header">
     <div class="container header-inner">
-      <a class="brand" href="dashboard.html"><img src="../assets/img/logo.png" alt="OpenDefenders Technologies"></a>
+      <a class="brand" href="dashboard.html"><img class="brand-mark" src="../assets/img/brand-mark.png" alt=""><span class="brand-copy"><strong>OpenDefenders</strong><span>Assessment platform</span></span></a>
       <nav class="admin-nav" id="admin-nav" aria-label="Admin sections"></nav>
       <div class="header-actions">
         <span class="small muted label-md" id="admin-email"></span>
