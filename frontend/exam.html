@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Exam in progress · AssessHub</title>
+  <link rel="icon" href="assets/img/logo.png">
+  <link rel="stylesheet" href="assets/css/theme.css">
+  <link rel="stylesheet" href="assets/css/effects.css">
+  <link rel="stylesheet" href="assets/css/exam.css">
+  <script type="module" src="assets/js/theme.js"></script>
+  <script type="module" src="assets/js/effects.js"></script>
+  <script type="module" src="assets/js/audio.js"></script>
+</head>
+<body class="exam-body">
+  <div class="exam-shell" id="exam-shell">
+    <header class="exam-bar">
+      <img src="assets/img/logo.png" alt="OpenDefenders Technologies">
+      <div>
+        <div class="bar-title" id="bar-title">Assessment</div>
+        <div class="bar-sub" id="bar-sub">Section A</div>
+        <div class="tiny muted" id="exam-overall-time">60-minute session limit</div>
+      </div>
+      <div class="bar-right">
+        <span class="conn" id="conn"><span class="dot"></span><span>Connected</span></span>
+        <button class="icon-btn" type="button" data-theme-toggle aria-label="Toggle theme"></button>
+        <button class="icon-btn" type="button" data-sound-toggle aria-pressed="true"></button>
+        <button class="icon-btn" type="button" data-tick-toggle aria-pressed="true"></button>
+        <button class="icon-btn" type="button" data-effects-toggle aria-pressed="true"></button>
+      </div>
+    </header>
+
+    <div class="sr-only" aria-live="polite" id="sr-status"></div>
+
+    <main class="exam-main">
+      <div class="fullscreen-nudge hide" id="fullscreen-nudge">
+        <span>You left fullscreen. While it is off, your screen and this log are visible to others.</span>
+        <button class="btn sm secondary" type="button" id="fullscreen-return">Return to fullscreen</button>
+      </div>
+
+      <!-- Multiple choice -->
+      <section id="mcq-view" class="hide" aria-labelledby="mcq-count">
+        <div class="exam-head">
+          <div>
+            <span class="badge">Section A · Multiple choice</span>
+            <h2 id="mcq-count">Question</h2>
+          </div>
+          <div class="ring" id="ring">
+            <svg viewBox="0 0 120 120" aria-hidden="true">
+              <circle class="ring-bg" cx="60" cy="60" r="52"></circle>
+              <circle class="ring-fg" id="ring-fg" cx="60" cy="60" r="52" stroke-dasharray="326.7" stroke-dashoffset="0"></circle>
+            </svg>
+            <div class="ring-time"><span id="mcq-time">03:00</span><small>left</small></div>
+          </div>
+        </div>
+        <div class="progress-track" style="margin-bottom:1rem"><div class="progress-fill" id="mcq-progress"></div></div>
+
+        <article class="card q-card" id="mcq-card">
+          <p class="small muted" id="mcq-number" style="margin-bottom:.3rem">Q</p>
+          <h2 class="question-prompt" id="mcq-prompt">Loading question…</h2>
+          <div class="options" id="mcq-options" role="radiogroup" aria-label="Answer options"></div>
+          <div class="btn-row" style="margin-top:1.3rem;align-items:center">
+            <button class="btn" type="button" id="mcq-confirm" disabled>Confirm answer</button>
+            <span class="tiny muted">Keys: 1–4 or A–D to choose · Enter to confirm</span>
+          </div>
+        </article>
+        <p class="tiny muted" style="margin-top:.9rem">One question at a time. You cannot go back. If the timer runs out, the next question is served automatically.</p>
+      </section>
+
+      <!-- Written picker -->
+      <section id="written-view" class="hide" aria-labelledby="written-heading">
+        <div class="exam-head">
+          <div>
+            <span class="badge">Sections B &amp; C</span>
+            <h2 id="written-heading">Choose a question</h2>
+          </div>
+          <button class="btn secondary sm" type="button" id="finish-btn">Finish test</button>
+        </div>
+        <p class="muted small" id="written-note">Choose a question number. The timer starts the moment you open it and cannot be paused.</p>
+        <div id="written-sections"></div>
+        <div class="finish-banner hide" id="finish-banner">
+          <span class="small" id="finish-banner-text"></span>
+          <button class="btn success sm" type="button" id="finish-banner-btn">Finish and submit test</button>
+        </div>
+      </section>
+
+      <!-- Written question -->
+      <section id="written-question" class="hide" aria-labelledby="wq-title">
+        <div class="exam-head">
+          <div>
+            <span class="badge amber"><span class="dot"></span><span id="wq-section">Section B</span></span>
+            <h2 id="wq-title">Question</h2>
+          </div>
+          <div class="written-timer">
+            <div class="started"><span class="dot"></span>Timer started</div>
+            <div class="digits" id="wq-time">02:00</div>
+            <div class="progress-track" style="margin-top:.4rem"><div class="progress-fill" id="wq-progress"></div></div>
+          </div>
+        </div>
+        <article class="card q-card">
+          <h2 class="question-prompt" id="wq-prompt"></h2>
+          <label class="sr-only" for="wq-answer">Your answer</label>
+          <textarea id="wq-answer" placeholder="Type your answer here. Copy and paste are disabled." spellcheck="true"></textarea>
+          <div class="row between" style="margin-top:.7rem">
+            <span class="word-count" id="wq-meta">0 words</span>
+            <span class="word-count" id="wq-save">Autosaves every 5 seconds</span>
+          </div>
+          <div class="row between" style="margin-top:1rem">
+            <button class="btn ghost sm" type="button" id="wq-back">← Back to question list</button>
+            <button class="btn" type="button" id="wq-submit">Submit answer</button>
+          </div>
+          <p class="tiny muted" style="margin:.8rem 0 0">Submitting locks this question for good. If you go back to the list, the timer keeps running.</p>
+        </article>
+      </section>
+    </main>
+  </div>
+
+  <div class="lock-screen hide" id="lock-screen">
+    <div class="lock-card card">
+      <div class="lock-icon">🔒</div>
+      <h2 id="lock-title">Your exam was stopped</h2>
+      <p id="lock-message">Your exam was stopped because the page was refreshed. Please contact the administrator.</p>
+      <a class="btn secondary" href="index.html">Back to home</a>
+    </div>
+  </div>
+
+  <div class="warning-overlay" id="warning-overlay" role="alert">
+    <div class="warn-card">
+      <h2>This activity has been recorded</h2>
+      <p>Switching tabs, leaving fullscreen and copy/paste attempts are logged for the administrator.</p>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="finish-modal" role="dialog" aria-modal="true" aria-labelledby="finish-title">
+    <div class="modal">
+      <h3 id="finish-title">Finish the test?</h3>
+      <p id="finish-text">Once you submit, you cannot return to any question.</p>
+      <div class="btn-row" style="justify-content:flex-end">
+        <button class="btn ghost" type="button" id="finish-cancel">Keep going</button>
+        <button class="btn success" type="button" id="finish-confirm">Submit test</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="assets/js/pages/exam.js"></script>
+</body>
+</html>

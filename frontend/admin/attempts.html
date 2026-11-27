@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Attempts · AssessHub admin</title>
+  <meta name="robots" content="noindex">
+  <link rel="icon" href="../assets/img/logo.png">
+  <link rel="stylesheet" href="../assets/css/theme.css">
+  <link rel="stylesheet" href="../assets/css/effects.css">
+  <link rel="stylesheet" href="../assets/css/admin.css">
+  <script type="module" src="../assets/js/theme.js"></script>
+  <script type="module" src="../assets/js/effects.js"></script>
+  <script type="module" src="../assets/js/audio.js"></script>
+</head>
+<body>
+  <div id="admin-header"></div>
+  <main class="page container" id="page-content">
+    <div class="page-head">
+      <div>
+        <h1>Attempts</h1>
+        <p class="small muted">Every access request and sitting, with scores and violation counts.</p>
+      </div>
+      <button class="btn secondary" type="button" id="export-btn">⬇ Export CSV</button>
+    </div>
+
+    <div class="toolbar">
+      <div class="field">
+        <label for="f-test">Test</label>
+        <select id="f-test"><option value="">All tests</option></select>
+      </div>
+      <div class="field">
+        <label for="f-status">Status</label>
+        <select id="f-status">
+          <option value="all">All statuses</option>
+          <option value="requested">Requested</option>
+          <option value="approved">Approved</option>
+          <option value="details_done">Details done</option>
+          <option value="ready">Ready</option>
+          <option value="in_progress">In progress</option>
+          <option value="submitted">Submitted</option>
+          <option value="blocked_refresh">Refreshed — locked</option>
+          <option value="cancelled">Cancelled</option>
+          <option value="denied">Denied</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="f-country">Country</label>
+        <input type="search" id="f-country" placeholder="e.g. Namibia">
+      </div>
+      <div class="field" style="flex:1;min-width:180px">
+        <label for="f-q">Search name or email</label>
+        <input type="search" id="f-q" placeholder="Start typing…">
+      </div>
+    </div>
+
+    <div class="card section-card" style="padding:0;overflow:hidden">
+      <div id="attempts"><div class="empty-sm">Loading…</div></div>
+    </div>
+  </main>
+
+  <script type="module" src="../assets/js/pages/admin-attempts.js"></script>
+</body>
+</html>

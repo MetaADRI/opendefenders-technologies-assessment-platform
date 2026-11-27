@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Test submitted · AssessHub</title>
+  <link rel="icon" href="assets/img/logo.png">
+  <link rel="stylesheet" href="assets/css/theme.css">
+  <link rel="stylesheet" href="assets/css/effects.css">
+  <script type="module" src="assets/js/theme.js"></script>
+  <script type="module" src="assets/js/effects.js"></script>
+  <script type="module" src="assets/js/audio.js"></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="index.html"><img src="assets/img/logo.png" alt="OpenDefenders Technologies"></a>
+      <div class="header-actions">
+        <button class="icon-btn" type="button" data-theme-toggle aria-label="Toggle theme"></button>
+        <button class="icon-btn" type="button" data-sound-toggle aria-pressed="true"></button>
+        <button class="icon-btn" type="button" data-effects-toggle aria-pressed="true"></button>
+      </div>
+    </div>
+  </header>
+
+  <main class="page container narrow" style="padding-top:3rem">
+    <div class="card center">
+      <div class="pulse-ring" style="margin-bottom:1.2rem"><span class="core">✓</span></div>
+      <span class="badge green"><span class="dot"></span>Submitted</span>
+      <h1 style="font-size:clamp(1.7rem,3vw,2.3rem);margin-top:.7rem">Thank you — your test is in</h1>
+      <p style="max-width:52ch;margin-inline:auto">
+        Your answers have been submitted and the administrator has been notified. Results are not shown here: the administrator reviews written answers first and may release them later.
+      </p>
+      <dl class="kv" style="text-align:left;max-width:420px;margin:1.4rem auto 0">
+        <dt>Assessment</dt><dd id="test-name">—</dd>
+        <dt>Candidate</dt><dd id="candidate-name">—</dd>
+        <dt>Submitted</dt><dd id="submitted-at">—</dd>
+        <dt>Reference</dt><dd class="mono tiny" id="attempt-ref">—</dd>
+      </dl>
+      <p class="small muted" style="margin-top:1.5rem">You can close this window. If you need to leave the assessment page open for your course organiser, you may.</p>
+    </div>
+  </main>
+
+  <script type="module" src="assets/js/pages/finished.js"></script>
+</body>
+</html>

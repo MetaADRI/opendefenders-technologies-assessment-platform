@@ -1,0 +1,74 @@
+/* Ambient background. Deliberately slow and low opacity. */
+.fx-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.fx-orb {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(60px);
+  opacity: 0.16;
+  will-change: transform;
+  animation: orb-drift var(--dur, 55s) ease-in-out infinite alternate;
+}
+:root[data-theme='dark'] .fx-orb { opacity: 0.2; }
+.fx-orb.blue { background: radial-gradient(circle at 35% 35%, #2b7bff, rgba(43, 123, 255, 0) 70%); }
+.fx-orb.teal { background: radial-gradient(circle at 50% 50%, #00b7a8, rgba(0, 183, 168, 0) 70%); }
+.fx-orb.violet { background: radial-gradient(circle at 50% 50%, #7b6bff, rgba(123, 107, 255, 0) 70%); }
+.fx-neon {
+  position: absolute;
+  width: 34vw;
+  height: 26vh;
+  border-radius: 50%;
+  filter: blur(70px);
+  opacity: 0.12;
+  animation: neon-breathe var(--neon-dur, 9s) ease-in-out infinite;
+}
+.fx-neon.one { top: -8vh; right: -6vw; background: #1f7dff; animation-delay: -2s; }
+.fx-neon.two { bottom: -10vh; left: -8vw; background: #00c2b2; animation-delay: -5s; }
+.fx-neon.three { top: 40%; left: 60%; background: #8a7bff; opacity: 0.07; animation-delay: -7s; }
+
+@keyframes orb-drift {
+  0% { transform: translate3d(0, 0, 0) scale(1); }
+  50% { transform: translate3d(var(--dx, 4vw), var(--dy, -5vh), 0) scale(1.08); }
+  100% { transform: translate3d(calc(var(--dx, 4vw) * -0.6), calc(var(--dy, -5vh) * -1.2), 0) scale(0.96); }
+}
+@keyframes neon-breathe {
+  0%, 100% { opacity: 0.05; transform: scale(1); }
+  50% { opacity: 0.16; transform: scale(1.12); }
+}
+
+:root[data-effects='off'] .fx-layer { display: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .fx-orb, .fx-neon { animation: none; }
+}
+
+/* Question transition (shared with exam page) */
+.q-card { will-change: transform, opacity, filter; }
+.q-enter { animation: q-in 0.45s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.q-leave { animation: q-out 0.32s cubic-bezier(0.22, 1, 0.36, 1) both; }
+@keyframes q-in {
+  from { opacity: 0; transform: translateX(34px); filter: blur(6px); }
+  to { opacity: 1; transform: translateX(0); filter: blur(0); }
+}
+@keyframes q-out {
+  from { opacity: 1; transform: translateX(0); filter: blur(0); }
+  to { opacity: 0; transform: translateX(-46px); filter: blur(7px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .q-enter, .q-leave { animation: none; }
+}
+
+/* Waiting pulse */
+.pulse-ring { position: relative; width: 92px; height: 92px; margin: 0 auto 1.25rem; display: grid; place-items: center; }
+.pulse-ring::before, .pulse-ring::after {
+  content: ''; position: absolute; inset: 0; border-radius: 50%;
+  border: 2px solid var(--brand); opacity: 0.4; animation: ring 2.6s ease-out infinite;
+}
+.pulse-ring::after { animation-delay: 1.3s; }
+.pulse-ring .core { width: 46px; height: 46px; border-radius: 50%; background: var(--brand-soft); display: grid; place-items: center; color: var(--brand); font-weight: 800; }
+@keyframes ring { 0% { transform: scale(0.55); opacity: 0.55; } 100% { transform: scale(1.5); opacity: 0; } }

@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Edit test · AssessHub admin</title>
+  <meta name="robots" content="noindex">
+  <link rel="icon" href="../assets/img/logo.png">
+  <link rel="stylesheet" href="../assets/css/theme.css">
+  <link rel="stylesheet" href="../assets/css/effects.css">
+  <link rel="stylesheet" href="../assets/css/admin.css">
+  <script type="module" src="../assets/js/theme.js"></script>
+  <script type="module" src="../assets/js/effects.js"></script>
+  <script type="module" src="../assets/js/audio.js"></script>
+</head>
+<body>
+  <div id="admin-header"></div>
+  <main class="page container" id="page-content">
+    <p class="small" style="margin-bottom:.6rem"><a href="tests.html">← All tests</a></p>
+    <div class="page-head">
+      <div>
+        <div class="row" style="margin-bottom:.3rem" id="status-row"></div>
+        <h1 id="test-title">Loading…</h1>
+        <p class="small muted" id="test-meta"></p>
+      </div>
+      <div class="row">
+        <button class="btn secondary sm" type="button" id="publish-btn"></button>
+        <a class="btn ghost sm" href="attempts.html" id="attempts-link">View attempts</a>
+      </div>
+    </div>
+
+    <section class="card section-card">
+      <div class="card-head">
+        <h2>Test settings</h2>
+        <span class="small muted">Visible to candidates on the instructions page.</span>
+      </div>
+      <form id="settings-form">
+        <div class="settings-grid">
+          <div class="field">
+            <label for="f-name">Name</label>
+            <input type="text" id="f-name" maxlength="160" required>
+          </div>
+          <div class="field">
+            <label for="f-description">Description</label>
+            <input type="text" id="f-description" maxlength="2000">
+          </div>
+          <div class="field">
+            <label for="f-policy">Violation policy</label>
+            <select id="f-policy">
+              <option value="log_only">Log only</option>
+              <option value="warn">Warn the candidate (default)</option>
+              <option value="terminate_after_n">Cancel after N tab switches</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="f-limit">Violation limit (for cancel policy)</label>
+            <input type="number" id="f-limit" min="1" max="50" step="1">
+          </div>
+          <div class="field" style="justify-content:flex-end">
+            <label class="check" style="margin-top:1.3rem"><input type="checkbox" id="f-shuffle"> Shuffle option order per candidate</label>
+          </div>
+        </div>
+        <div class="field">
+          <label for="f-instructions">Instructions shown to candidates</label>
+          <textarea id="f-instructions" maxlength="20000" style="min-height:210px"></textarea>
+          <span class="hint">One rule per line. Numbered lines are rendered as a list. You can edit this per test.</span>
+        </div>
+        <div class="row between">
+          <span class="small muted">Maximum duration: <strong id="max-duration">—</strong></span>
+          <button class="btn sm" type="submit">Save settings</button>
+        </div>
+      </form>
+    </section>
+
+    <section class="card section-card">
+      <div class="card-head">
+        <h2>Sections</h2>
+        <div class="row">
+          <span class="small muted" id="sections-summary"></span>
+          <button class="btn ghost sm" type="button" id="add-section">+ Add section</button>
+          <button class="btn sm" type="button" id="save-sections">Save sections</button>
+        </div>
+      </div>
+      <p class="small muted" style="margin-top:0">Times are per question. Choose-N only applies to optional sections such as essays. Removing a section that still holds questions is refused.</p>
+      <div class="sections-editor" id="sections-editor"></div>
+    </section>
+
+    <section class="card section-card">
+      <div class="card-head">
+        <h2>Questions</h2>
+        <div class="row">
+          <span class="small muted" id="questions-summary"></span>
+          <button class="btn sm secondary" type="button" id="import-btn">Import CSV / JSON</button>
+          <button class="btn sm" type="button" id="add-question">+ Add question</button>
+        </div>
+      </div>
+      <div id="questions"><div class="empty-sm">Loading questions…</div></div>
+    </section>
+  </main>
+
+  <!-- question modal -->
+  <div class="modal-backdrop" id="question-modal" role="dialog" aria-modal="true" aria-labelledby="q-modal-title">
+    <div class="modal" style="width:min(720px,100%);max-height:92vh;overflow:auto">
+      <div class="row between" style="align-items:flex-start">
+        <h3 id="q-modal-title" style="margin:0">Add question</h3>
+        <button class="icon-btn" type="button" data-close="question-modal" aria-label="Close">✕</button>
+      </div>
+      <form id="question-form" style="margin-top:1rem">
+        <div class="settings-grid">
+          <div class="field">
+            <label for="q-section">Section</label>
+            <select id="q-section" required></select>
+          </div>
+          <div class="field">
+            <label for="q-number">Question number</label>
+            <input type="number" id="q-number" min="1" step="1" required>
+          </div>
+          <div class="field">
+            <label for="q-marks">Marks override <span class="muted">(optional)</span></label>
+            <input type="number" id="q-marks" min="0" step="0.5" placeholder="Use section default">
+          </div>
+        </div>
+        <div class="field">
+          <label for="q-prompt">Question prompt</label>
+          <textarea id="q-prompt" required style="min-height:110px"></textarea>
+        </div>
+        <div class="field" id="options-field">
+          <label>Options — select the correct one</label>
+          <div id="options-editor"></div>
+          <button class="btn ghost sm" type="button" id="add-option" style="margin-top:.35rem">+ Add option</button>
+        </div>
+        <div class="field">
+          <label for="q-model">Model answer <span class="muted">(admin only, never shown to candidates)</span></label>
+          <textarea id="q-model" style="min-height:90px"></textarea>
+        </div>
+        <p class="field-error hide" id="question-error" role="alert"></p>
+        <div class="btn-row" style="justify-content:flex-end">
+          <button class="btn ghost" type="button" data-close="question-modal">Cancel</button>
+          <button class="btn" type="submit" id="question-save">Save question</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- import modal -->
+  <div class="modal-backdrop" id="import-modal" role="dialog" aria-modal="true" aria-labelledby="import-title">
+    <div class="modal" style="width:min(820px,100%);max-height:92vh;overflow:auto">
+      <div class="row between" style="align-items:flex-start">
+        <h3 id="import-title" style="margin:0">Import questions</h3>
+        <button class="icon-btn" type="button" data-close="import-modal" aria-label="Close">✕</button>
+      </div>
+      <div class="row" style="margin:.8rem 0">
+        <label class="small">Format
+          <select id="import-format" style="margin-left:.4rem;width:auto;display:inline-block;padding:.35rem .5rem">
+            <option value="csv">CSV</option>
+            <option value="json">JSON</option>
+          </select>
+        </label>
+        <label class="btn ghost sm" style="cursor:pointer">Choose file<input type="file" id="import-file" accept=".csv,.json,text/csv,application/json" class="hide"></label>
+        <span class="small muted">CSV header: section_code,number,type,prompt,option_a…option_d,correct,marks,model_answer</span>
+      </div>
+      <textarea id="import-data" class="import-area" placeholder="Paste CSV or JSON here…"></textarea>
+      <div id="import-preview" style="margin-top:.8rem"></div>
+      <p class="field-error hide" id="import-error" role="alert"></p>
+      <div class="btn-row" style="justify-content:flex-end;margin-top:.8rem">
+        <button class="btn ghost" type="button" data-close="import-modal">Cancel</button>
+        <button class="btn secondary" type="button" id="preview-btn">Validate &amp; preview</button>
+        <button class="btn" type="button" id="import-confirm" disabled>Save questions</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="../assets/js/pages/admin-test-edit.js"></script>
+</body>
+</html>

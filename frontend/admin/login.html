@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Admin sign in · AssessHub</title>
+  <meta name="robots" content="noindex">
+  <link rel="icon" href="../assets/img/logo.png">
+  <link rel="stylesheet" href="../assets/css/theme.css">
+  <link rel="stylesheet" href="../assets/css/effects.css">
+  <script type="module" src="../assets/js/theme.js"></script>
+  <script type="module" src="../assets/js/effects.js"></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="../index.html"><img src="../assets/img/logo.png" alt="OpenDefenders Technologies"></a>
+      <div class="header-actions">
+        <button class="icon-btn" type="button" data-theme-toggle aria-label="Toggle theme"></button>
+        <button class="icon-btn" type="button" data-effects-toggle aria-pressed="true"></button>
+      </div>
+    </div>
+  </header>
+
+  <main class="page container narrow" style="padding-top:3rem;max-width:520px">
+    <div class="card">
+      <span class="badge">Administration</span>
+      <h1 style="font-size:1.7rem;margin:.7rem 0 .2rem">Sign in</h1>
+      <p class="small muted">AssessHub control room. Candidate data and live monitoring are behind this door.</p>
+      <form id="login-form" novalidate style="margin-top:1.2rem">
+        <div class="field">
+          <label for="email">Email</label>
+          <input type="email" id="email" autocomplete="username" required placeholder="admin@opendefenders…">
+        </div>
+        <div class="field">
+          <label for="password">Password</label>
+          <input type="password" id="password" autocomplete="current-password" required>
+        </div>
+        <p class="field-error hide" id="login-error" role="alert"></p>
+        <button class="btn block" type="submit" id="login-btn">Sign in</button>
+      </form>
+      <p class="tiny muted" style="margin:1.2rem 0 0">Sessions expire after 8 hours. Login attempts are rate limited.</p>
+    </div>
+    <p class="center small" style="margin-top:1rem"><a href="../index.html">← Back to the candidate site</a></p>
+  </main>
+
+  <script type="module" src="../assets/js/pages/admin-login.js"></script>
+</body>
+</html>

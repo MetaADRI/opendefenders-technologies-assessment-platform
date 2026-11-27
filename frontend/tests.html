@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Available tests · AssessHub</title>
+  <meta name="description" content="Browse published OpenDefenders assessments and request access.">
+  <link rel="icon" href="assets/img/logo.png">
+  <link rel="stylesheet" href="assets/css/theme.css">
+  <link rel="stylesheet" href="assets/css/effects.css">
+  <script type="module" src="assets/js/theme.js"></script>
+  <script type="module" src="assets/js/effects.js"></script>
+  <script type="module" src="assets/js/audio.js"></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="index.html" aria-label="OpenDefenders Assessments home"><img src="assets/img/logo.png" alt="OpenDefenders Technologies"></a>
+      <div class="header-actions">
+        <a class="icon-btn" href="index.html">Home</a>
+        <button class="icon-btn" type="button" data-theme-toggle aria-label="Toggle theme"></button>
+        <button class="icon-btn" type="button" data-sound-toggle aria-pressed="true" title="Ambient music"></button>
+        <button class="icon-btn" type="button" data-effects-toggle aria-pressed="true" title="Background effects"></button>
+        <a class="icon-btn" href="admin/login.html" title="Administrator sign in">🔐 <span class="label-md">Admin</span></a>
+      </div>
+    </div>
+  </header>
+
+  <main class="page">
+    <section class="hero container">
+      <span class="eyebrow"><span class="dot"></span>OpenDefenders assessments</span>
+      <h1>Available tests</h1>
+      <p class="lede">Choose a published assessment and request access. You will need administrator approval before continuing.</p>
+    </section>
+    <section class="container" aria-labelledby="tests-heading">
+      <div class="row between" style="margin-bottom:1rem">
+        <h2 id="tests-heading" class="mb-0">Published assessments</h2>
+        <span class="badge grey" id="test-count">Loading…</span>
+      </div>
+      <div id="tests" class="grid tests" aria-live="polite">
+        <div class="card"><div class="skeleton" style="width:55%;height:1.4rem"></div><div class="skeleton" style="margin-top:1rem;width:90%"></div><div class="skeleton" style="margin-top:.5rem;width:70%"></div></div>
+        <div class="card"><div class="skeleton" style="width:45%;height:1.4rem"></div><div class="skeleton" style="margin-top:1rem;width:85%"></div><div class="skeleton" style="margin-top:.5rem;width:60%"></div></div>
+      </div>
+      <div id="empty" class="empty hide"><p class="mb-0"><strong>No assessments are published yet.</strong><br>Please check back later, or contact the administrator.</p></div>
+      <p class="small muted" style="margin-top:1.4rem">Monitoring notice: during the assessment, tab switches, window focus changes, fullscreen exits and copy/paste attempts are logged for the administrator. No keystrokes, clipboard content, camera or microphone are recorded.</p>
+    </section>
+  </main>
+  <footer class="site-footer footer"><div class="container"><div class="row"><img src="assets/img/logo.png" alt="OpenDefenders"><span>AssessHub</span></div><span>© 2026 OpenDefenders Technologies</span></div></footer>
+
+  <div class="modal-backdrop" id="request-modal" role="dialog" aria-modal="true" aria-labelledby="request-title">
+    <div class="modal">
+      <div class="row between" style="align-items:flex-start"><div><span class="badge">Access request</span><h3 id="request-title" style="margin:.6rem 0 .2rem">Enter your full name</h3></div><button class="icon-btn" type="button" id="modal-close" aria-label="Close">✕</button></div>
+      <p class="small muted" id="modal-test-name"></p>
+      <form id="request-form" novalidate>
+        <div class="field"><label for="full-name">Full name</label><input type="text" id="full-name" name="full_name" autocomplete="name" maxlength="120" required placeholder="e.g. Amara Ndlovu"><span class="hint">The administrator will see this name when approving access.</span></div>
+        <p class="field-error hide" id="request-error" role="alert"></p>
+        <div class="btn-row"><button class="btn" type="submit" id="request-submit">Request access</button><button class="btn ghost" type="button" id="modal-cancel">Cancel</button></div>
+      </form>
+    </div>
+  </div>
+  <script type="module" src="assets/js/pages/index.js"></script>
+</body>
+</html>

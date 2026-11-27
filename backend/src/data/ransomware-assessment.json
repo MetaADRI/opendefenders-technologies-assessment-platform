@@ -1,0 +1,722 @@
+[
+  {
+    "section": "A",
+    "number": 1,
+    "type": "mcq",
+    "prompt": "Which event most clearly indicates ransomware encryption has begun on an endpoint?",
+    "options": {
+      "A": "Many files are rapidly renamed and become unreadable",
+      "B": "A firewall rule is added",
+      "C": "A backup completes",
+      "D": "A user reports a suspicious email"
+    },
+    "correct": "A",
+    "marks": 1
+  },
+  {
+    "section": "A",
+    "number": 2,
+    "type": "mcq",
+    "prompt": "What is the primary purpose of network segmentation during a ransomware incident?",
+    "options": {
+      "A": "To replace endpoint monitoring",
+      "B": "To make every host use the same credentials",
+      "C": "To speed up file encryption",
+      "D": "To limit lateral movement between systems"
+    },
+    "correct": "D",
+    "marks": 1
+  },
+  {
+    "section": "A",
+    "number": 3,
+    "type": "mcq",
+    "prompt": "A staff member reports an unexpected attachment. What is the safest first action?",
+    "options": {
+      "A": "Open it in a virtual machine on the office network",
+      "B": "Forward it to colleagues for a second opinion",
+      "C": "Report it through the approved process without opening it",
+      "D": "Delete the message and say nothing"
+    },
+    "correct": "C",
+    "marks": 1
+  },
+  {
+    "section": "A",
+    "number": 4,
+    "type": "mcq",
+    "prompt": "A host is encrypting files and may contain volatile evidence. Which action best balances containment with evidence preservation?",
+    "options": {
+      "A": "Leave it connected until the investigation is complete",
+      "B": "Disconnect it from networks and coordinate evidence capture before shutdown",
+      "C": "Delete the ransom note",
+      "D": "Immediately wipe it to stop all activity"
+    },
+    "correct": "B",
+    "marks": 1
+  },
+  {
+    "section": "A",
+    "number": 5,
+    "type": "mcq",
+    "prompt": "Which control most directly reduces the risk of stolen passwords being enough to access an administrator account?",
+    "options": {
+      "A": "MFA",
+      "B": "Disabling endpoint alerts",
+      "C": "Longer screen timeout",
+      "D": "More email storage"
+    },
+    "correct": "A",
+    "marks": 1
+  },
+  {
+    "section": "A",
+    "number": 6,
+    "type": "mcq",
+    "prompt": "What does an endpoint detection and response (EDR) tool primarily provide?",
+    "options": {
+      "A": "Guaranteed prevention of every attack",
+      "B": "A replacement for tested backups",
+      "C": "Automatic legal approval to restore",
+      "D": "Endpoint activity visibility and response actions"
+    },
+    "correct": "D",
+    "marks": 1
+  },
+  {
+    "section": "A",
+    "number": 7,
+    "type": "mcq",
+    "prompt": "Why should backup administration credentials be separated from ordinary domain administration?",
+    "options": {
+      "A": "To avoid documenting restores",
+      "B": "To remove the need for MFA",
+      "C": "To reduce the chance one compromised account can destroy production and backups",
+      "D": "To make backup jobs run faster"
+    },
+    "correct": "C",
+    "marks": 1
+  },
+  {
+    "section": "A",
+    "number": 8,
+    "type": "mcq",
+    "prompt": "A backup job reports success, but no restore has been tested. What is the strongest conclusion?",
+    "options": {
+      "A": "The recovery time objective has been met",
+      "B": "A backup was reported, but recoverability remains unverified",
+      "C": "Recovery is proven",
+      "D": "The data is immutable"
+    },
+    "correct": "B",
+    "marks": 1
+  },
+  {
+    "section": "A",
+    "number": 9,
+    "type": "mcq",
+    "prompt": "Which observation is most useful for detecting possible lateral movement?",
+    "options": {
+      "A": "One account authenticates to many unusual hosts in a short period",
+      "B": "A single user changes their wallpaper",
+      "C": "A scheduled backup runs",
+      "D": "A printer is offline"
+    },
+    "correct": "A",
+    "marks": 1
+  },
+  {
+    "section": "A",
+    "number": 10,
+    "type": "mcq",
+    "prompt": "What is the main purpose of a ransomware incident response plan?",
+    "options": {
+      "A": "Replace technical logging",
+      "B": "Allow each team to work independently",
+      "C": "Guarantee no incident will occur",
+      "D": "Define coordinated roles, decisions, and actions during an incident"
+    },
+    "correct": "D",
+    "marks": 1
+  },
+  {
+    "section": "A",
+    "number": 11,
+    "type": "mcq",
+    "prompt": "What does the recovery point objective (RPO) describe?",
+    "options": {
+      "A": "The time before an alert is reviewed",
+      "B": "The target time to restore service",
+      "C": "The maximum acceptable amount of data loss measured in time",
+      "D": "The number of responders required"
+    },
+    "correct": "C",
+    "marks": 1
+  },
+  {
+    "section": "A",
+    "number": 12,
+    "type": "mcq",
+    "prompt": "A trusted tool is launched by an unusual parent process, then contacts a rare external host. What is the best interpretation?",
+    "options": {
+      "A": "The tool is safe because it is signed",
+      "B": "The combined behavior merits investigation despite the trusted tool",
+      "C": "The external host proves a false positive",
+      "D": "Only the file hash matters"
+    },
+    "correct": "B",
+    "marks": 1
+  },
+  {
+    "section": "A",
+    "number": 13,
+    "type": "mcq",
+    "prompt": "Which backup property makes stored copies resistant to modification or deletion during a defined retention period?",
+    "options": {
+      "A": "Immutable",
+      "B": "Incremental",
+      "C": "Replicated",
+      "D": "Compressed"
+    },
+    "correct": "A",
+    "marks": 1
+  },
+  {
+    "section": "A",
+    "number": 14,
+    "type": "mcq",
+    "prompt": "Why preserve relevant system logs during incident response?",
+    "options": {
+      "A": "They prove the ransom was paid",
+      "B": "They guarantee attribution",
+      "C": "They replace forensic images",
+      "D": "They can help establish events and a timeline"
+    },
+    "correct": "D",
+    "marks": 1
+  },
+  {
+    "section": "A",
+    "number": 15,
+    "type": "mcq",
+    "prompt": "Which action helps contain ransomware spread from an affected workstation?",
+    "options": {
+      "A": "Give it broader network access",
+      "B": "Disable all monitoring",
+      "C": "Isolate the host from network access",
+      "D": "Copy its files to every shared drive"
+    },
+    "correct": "C",
+    "marks": 1
+  },
+  {
+    "section": "A",
+    "number": 16,
+    "type": "mcq",
+    "prompt": "A security alert is marked low severity, but it involves a backup administrator logging in from a new country. What should guide triage?",
+    "options": {
+      "A": "Whether the user is senior",
+      "B": "The account's privilege, context, and corroborating evidence",
+      "C": "Ignore it unless encryption is confirmed",
+      "D": "The alert label alone"
+    },
+    "correct": "B",
+    "marks": 1
+  },
+  {
+    "section": "A",
+    "number": 17,
+    "type": "mcq",
+    "prompt": "What is the purpose of a cryptographic hash when acquiring a forensic image?",
+    "options": {
+      "A": "To help verify the image has not changed",
+      "B": "To recover deleted files",
+      "C": "To encrypt the image",
+      "D": "To identify the attacker with certainty"
+    },
+    "correct": "A",
+    "marks": 1
+  },
+  {
+    "section": "A",
+    "number": 18,
+    "type": "mcq",
+    "prompt": "Which action is most appropriate before restoring a server from backup?",
+    "options": {
+      "A": "Reconnect it immediately to every network",
+      "B": "Delete incident records",
+      "C": "Assume the latest backup is clean",
+      "D": "Verify the restore point and ensure the environment is sufficiently contained"
+    },
+    "correct": "D",
+    "marks": 1
+  },
+  {
+    "section": "A",
+    "number": 19,
+    "type": "mcq",
+    "prompt": "What is the purpose of least privilege?",
+    "options": {
+      "A": "Remove all access reviews",
+      "B": "Allow shared accounts",
+      "C": "Give users only the access needed for their duties",
+      "D": "Give everyone administrator rights"
+    },
+    "correct": "C",
+    "marks": 1
+  },
+  {
+    "section": "A",
+    "number": 20,
+    "type": "mcq",
+    "prompt": "A file's hash matches a known ransomware sample. What does that establish by itself?",
+    "options": {
+      "A": "No other malware is present",
+      "B": "The file content matches that known hash, subject to the reliability of the reference",
+      "C": "The device is fully contained",
+      "D": "The named author infected the device"
+    },
+    "correct": "B",
+    "marks": 1
+  },
+  {
+    "section": "A",
+    "number": 21,
+    "type": "mcq",
+    "prompt": "Which measure best tests whether an organization can recover its data?",
+    "options": {
+      "A": "A successful restore exercise",
+      "B": "A larger backup budget",
+      "C": "A written backup policy alone",
+      "D": "A dashboard showing backup capacity"
+    },
+    "correct": "A",
+    "marks": 1
+  },
+  {
+    "section": "A",
+    "number": 22,
+    "type": "mcq",
+    "prompt": "Why monitor for unusual use of remote administration tools?",
+    "options": {
+      "A": "They cannot be used by administrators",
+      "B": "They make event logs unnecessary",
+      "C": "Those tools always indicate ransomware",
+      "D": "Attackers may abuse legitimate tools to move between systems"
+    },
+    "correct": "D",
+    "marks": 1
+  },
+  {
+    "section": "A",
+    "number": 23,
+    "type": "mcq",
+    "prompt": "What should an incident responder do with a ransom note found on an affected host?",
+    "options": {
+      "A": "Delete it before imaging",
+      "B": "Edit it to remove the attacker address",
+      "C": "Preserve it as potential evidence",
+      "D": "Send it to all staff"
+    },
+    "correct": "C",
+    "marks": 1
+  },
+  {
+    "section": "A",
+    "number": 24,
+    "type": "mcq",
+    "prompt": "An alert fires after an approved maintenance task, but the expected account, host, and time do not match. What is the soundest response?",
+    "options": {
+      "A": "Close it because maintenance was approved",
+      "B": "Validate the specific activity against the approved scope",
+      "C": "Disable the alert permanently",
+      "D": "Wait for a ransom note"
+    },
+    "correct": "B",
+    "marks": 1
+  },
+  {
+    "section": "A",
+    "number": 25,
+    "type": "mcq",
+    "prompt": "What is chain of custody?",
+    "options": {
+      "A": "A record of evidence collection, handling, transfer, and storage",
+      "B": "A backup rotation schedule",
+      "C": "A network diagram",
+      "D": "A list of software licenses"
+    },
+    "correct": "A",
+    "marks": 1
+  },
+  {
+    "section": "A",
+    "number": 26,
+    "type": "mcq",
+    "prompt": "Which practice improves ransomware detection readiness?",
+    "options": {
+      "A": "Using one shared administrator account",
+      "B": "Turning off alerts during weekends",
+      "C": "Keeping logs for only one hour",
+      "D": "Tuning and exercising alert procedures"
+    },
+    "correct": "D",
+    "marks": 1
+  },
+  {
+    "section": "A",
+    "number": 27,
+    "type": "mcq",
+    "prompt": "What is the main purpose of an offline backup copy?",
+    "options": {
+      "A": "Make recovery unnecessary",
+      "B": "Avoid verifying data",
+      "C": "Reduce exposure to attacks that reach connected systems",
+      "D": "Ensure the backup is always current"
+    },
+    "correct": "C",
+    "marks": 1
+  },
+  {
+    "section": "A",
+    "number": 28,
+    "type": "mcq",
+    "prompt": "A system clock is several minutes wrong. Why does this matter in forensics?",
+    "options": {
+      "A": "The disk becomes encrypted",
+      "B": "Events may appear out of order unless clock offsets are considered",
+      "C": "Chain of custody is automatically invalid",
+      "D": "Hashes stop working"
+    },
+    "correct": "B",
+    "marks": 1
+  },
+  {
+    "section": "A",
+    "number": 29,
+    "type": "mcq",
+    "prompt": "Which is a useful first step when ransomware is suspected on a server?",
+    "options": {
+      "A": "Notify the incident response process and contain the host",
+      "B": "Reimage before recording details",
+      "C": "Delete all logs",
+      "D": "Pay immediately"
+    },
+    "correct": "A",
+    "marks": 1
+  },
+  {
+    "section": "A",
+    "number": 30,
+    "type": "mcq",
+    "prompt": "What does mean time to detect (MTTD) measure?",
+    "options": {
+      "A": "Time to rebuild every system",
+      "B": "Maximum tolerated data loss",
+      "C": "Number of alerts per day",
+      "D": "Average time taken to identify an incident"
+    },
+    "correct": "D",
+    "marks": 1
+  },
+  {
+    "section": "A",
+    "number": 31,
+    "type": "mcq",
+    "prompt": "Which measure helps protect recovery infrastructure from compromised production credentials?",
+    "options": {
+      "A": "Expose backup consoles to the public internet",
+      "B": "Disable backup audit logs",
+      "C": "Separate access controls and identities for recovery systems",
+      "D": "Reuse production administrator passwords"
+    },
+    "correct": "C",
+    "marks": 1
+  },
+  {
+    "section": "A",
+    "number": 32,
+    "type": "mcq",
+    "prompt": "A machine was isolated, but its attacker-controlled cloud session may remain active. What should responders consider?",
+    "options": {
+      "A": "Wait until restoration to act",
+      "B": "Revoke relevant sessions and credentials as part of containment",
+      "C": "Isolation proves every session ended",
+      "D": "Only change the machine name"
+    },
+    "correct": "B",
+    "marks": 1
+  },
+  {
+    "section": "A",
+    "number": 33,
+    "type": "mcq",
+    "prompt": "Why document decisions during a major incident?",
+    "options": {
+      "A": "To preserve accountability, rationale, and a reliable timeline",
+      "B": "To prevent any later review",
+      "C": "To replace containment",
+      "D": "To prove one person caused the incident"
+    },
+    "correct": "A",
+    "marks": 1
+  },
+  {
+    "section": "A",
+    "number": 34,
+    "type": "mcq",
+    "prompt": "Which sign may indicate data exfiltration before encryption?",
+    "options": {
+      "A": "A scheduled patch installs",
+      "B": "A local file is renamed by its owner",
+      "C": "A monitor enters sleep mode",
+      "D": "Unusual outbound data volume to an unfamiliar destination"
+    },
+    "correct": "D",
+    "marks": 1
+  },
+  {
+    "section": "A",
+    "number": 35,
+    "type": "mcq",
+    "prompt": "What is a tabletop exercise?",
+    "options": {
+      "A": "A forensic disk image",
+      "B": "A full production restore",
+      "C": "A discussion-based walkthrough of incident roles and decisions",
+      "D": "A vulnerability scan"
+    },
+    "correct": "C",
+    "marks": 1
+  },
+  {
+    "section": "A",
+    "number": 36,
+    "type": "mcq",
+    "prompt": "A forensic image and its verified working copy have different hashes. What is the safest conclusion?",
+    "options": {
+      "A": "The image is authentic because it is larger",
+      "B": "The copies are not byte-identical and the discrepancy must be investigated",
+      "C": "The hash proves which person changed it",
+      "D": "The difference is harmless by definition"
+    },
+    "correct": "B",
+    "marks": 1
+  },
+  {
+    "section": "A",
+    "number": 37,
+    "type": "mcq",
+    "prompt": "Why should responders coordinate with business owners before a broad shutdown?",
+    "options": {
+      "A": "To weigh containment against safety and critical service impacts",
+      "B": "To avoid recording the decision",
+      "C": "Because technical responders cannot isolate hosts",
+      "D": "To let business owners delete evidence"
+    },
+    "correct": "A",
+    "marks": 1
+  },
+  {
+    "section": "A",
+    "number": 38,
+    "type": "mcq",
+    "prompt": "Which control helps reduce phishing risk?",
+    "options": {
+      "A": "Sharing passwords by email",
+      "B": "Disabling multifactor authentication",
+      "C": "Allowing macros by default",
+      "D": "User reporting processes combined with email security and awareness"
+    },
+    "correct": "D",
+    "marks": 1
+  },
+  {
+    "section": "A",
+    "number": 39,
+    "type": "mcq",
+    "prompt": "What should be confirmed after restoring a critical service?",
+    "options": {
+      "A": "The incident log is deleted",
+      "B": "All monitoring is turned off",
+      "C": "Security, integrity, and business functionality are checked",
+      "D": "Every old credential remains active"
+    },
+    "correct": "C",
+    "marks": 1
+  },
+  {
+    "section": "A",
+    "number": 40,
+    "type": "mcq",
+    "prompt": "Which statement about paying a ransom is most accurate?",
+    "options": {
+      "A": "Payment removes reporting obligations",
+      "B": "Payment does not guarantee recovery or prevent disclosure",
+      "C": "Payment proves backups are unusable",
+      "D": "Payment guarantees working decryption and deletion of stolen data"
+    },
+    "correct": "B",
+    "marks": 1
+  },
+  {
+    "section": "B",
+    "number": 41,
+    "type": "short",
+    "prompt": "Name two immediate actions for a workstation showing active ransomware encryption.",
+    "marks": 2,
+    "model_answer": "Isolate it from wired and wireless networks; notify the incident response team; preserve relevant evidence and avoid wiping it before direction."
+  },
+  {
+    "section": "B",
+    "number": 42,
+    "type": "short",
+    "prompt": "In your own words, distinguish RPO from RTO.",
+    "marks": 2,
+    "model_answer": "RPO is the maximum acceptable data loss measured as time. RTO is the target time to restore a service after disruption."
+  },
+  {
+    "section": "B",
+    "number": 43,
+    "type": "short",
+    "prompt": "Give two ways to make backups harder for ransomware operators to destroy.",
+    "marks": 2,
+    "model_answer": "Use offline or immutable copies; separate backup credentials and administration; apply MFA and restrict access; test protected restore paths."
+  },
+  {
+    "section": "B",
+    "number": 44,
+    "type": "short",
+    "prompt": "What information should a basic evidence chain-of-custody record contain?",
+    "marks": 2,
+    "model_answer": "Evidence identifier and description, collector, date/time and method, each transfer and handler, storage location, and integrity details such as hashes."
+  },
+  {
+    "section": "B",
+    "number": 45,
+    "type": "short",
+    "prompt": "Name two useful telemetry sources for investigating possible lateral movement.",
+    "marks": 2,
+    "model_answer": "Authentication logs, endpoint telemetry, EDR alerts, DNS or firewall records, and remote administration logs are suitable examples."
+  },
+  {
+    "section": "B",
+    "number": 46,
+    "type": "short",
+    "prompt": "Why should responders avoid immediately wiping an infected computer?",
+    "marks": 2,
+    "model_answer": "Wiping can destroy volatile or on-disk evidence needed to understand scope, entry point, timeline, and attacker activity."
+  },
+  {
+    "section": "B",
+    "number": 47,
+    "type": "short",
+    "prompt": "State two checks to make before restoring a critical server from backup.",
+    "marks": 2,
+    "model_answer": "Confirm the restore point is appropriate and sufficiently clean; ensure containment; validate integrity; check dependencies and business owner approval."
+  },
+  {
+    "section": "B",
+    "number": 48,
+    "type": "short",
+    "prompt": "Give two signs that an account may be compromised and used for remote movement.",
+    "marks": 2,
+    "model_answer": "Logins at unusual times or locations, authentication to many hosts, unexpected privilege use, abnormal remote tool activity, or impossible travel."
+  },
+  {
+    "section": "B",
+    "number": 49,
+    "type": "short",
+    "prompt": "What should an analyst do before closing a ransomware alert as a false positive?",
+    "marks": 2,
+    "model_answer": "Validate the activity and context against reliable evidence, check expected account/host/time, look for related alerts, and document the rationale."
+  },
+  {
+    "section": "B",
+    "number": 50,
+    "type": "short",
+    "prompt": "Name two recovery readiness measures beyond simply purchasing backup storage.",
+    "marks": 2,
+    "model_answer": "Regular restore tests, offline/immutable copies, documented recovery priorities, measured RTO/RPO, and exercises with responsible staff."
+  },
+  {
+    "section": "B",
+    "number": 51,
+    "type": "short",
+    "prompt": "How can network segmentation reduce ransomware impact?",
+    "marks": 2,
+    "model_answer": "It limits paths between systems and can constrain lateral movement, helping isolate affected zones while protecting critical services."
+  },
+  {
+    "section": "B",
+    "number": 52,
+    "type": "short",
+    "prompt": "Name two facts responders should capture when documenting a containment decision.",
+    "marks": 2,
+    "model_answer": "Time, decision-maker, affected systems, action taken, evidence considered, business impact, and rationale are relevant facts."
+  },
+  {
+    "section": "B",
+    "number": 53,
+    "type": "short",
+    "prompt": "What is one benefit and one limitation of using file hashes in an investigation?",
+    "marks": 2,
+    "model_answer": "A hash can help identify matching content or verify integrity; it does not by itself prove who created a file, how it arrived, or that a system is clean."
+  },
+  {
+    "section": "B",
+    "number": 54,
+    "type": "short",
+    "prompt": "Give two actions to take if ransomware may have stolen data as well as encrypted it.",
+    "marks": 2,
+    "model_answer": "Preserve relevant logs and evidence; investigate outbound traffic and affected repositories; involve incident leadership, legal/privacy, and required stakeholders."
+  },
+  {
+    "section": "B",
+    "number": 55,
+    "type": "short",
+    "prompt": "Why should organizations rehearse incident roles before an actual ransomware event?",
+    "marks": 2,
+    "model_answer": "Rehearsal reveals gaps, clarifies authority and communications, and helps teams make timely coordinated decisions under pressure."
+  },
+  {
+    "section": "C",
+    "number": 56,
+    "type": "essay",
+    "prompt": "A regional organization detects rapid file encryption on one workstation, unusual authentication to a file server, and a backup administrator login from an unfamiliar location. Describe your first response priorities, the evidence you would preserve, and how you would decide whether to isolate additional systems.",
+    "marks": 15,
+    "model_answer": "Prioritize safety and incident activation; isolate the affected workstation and assess the file server and identity activity; preserve EDR, authentication, network, and relevant volatile/disk evidence with timestamps and hashes; coordinate containment based on evidence and business impact; protect backup systems and credentials; document decisions and communications."
+  },
+  {
+    "section": "C",
+    "number": 57,
+    "type": "essay",
+    "prompt": "A company has nightly backups but has never tested a restore. Explain a practical recovery validation plan that would reduce the risk of restoring compromised or unusable systems.",
+    "marks": 15,
+    "model_answer": "Identify critical services and RTO/RPO; select protected restore points; restore into an isolated environment; scan and investigate for compromise; verify data integrity, dependencies, and application function with owners; measure recovery time; record gaps, improve controls, and repeat exercises."
+  },
+  {
+    "section": "C",
+    "number": 58,
+    "type": "essay",
+    "prompt": "During an investigation, two responders report conflicting event times and one evidence file has a different hash from its recorded value. Explain how you would handle the timeline and evidence discrepancy.",
+    "marks": 15,
+    "model_answer": "Preserve originals and stop unnecessary handling; verify acquisition and hash procedures; record who handled each item; calculate and document clock offsets and time zones; compare independent sources; distinguish confirmed from uncertain times; investigate the hash mismatch, create verified working copies, and document findings."
+  },
+  {
+    "section": "C",
+    "number": 59,
+    "type": "essay",
+    "prompt": "After an apparent ransomware recovery, the business wants to reconnect every restored system immediately. Describe the checks and coordination you would require before resuming normal connectivity.",
+    "marks": 15,
+    "model_answer": "Confirm containment and eradication confidence; validate clean restore points, integrity, patches, credentials, and access controls; test services and dependencies in stages; monitor closely; obtain business and incident-lead approval; preserve logs and maintain rollback plans."
+  },
+  {
+    "section": "C",
+    "number": 60,
+    "type": "essay",
+    "prompt": "Design a concise improvement plan for an organization that struggles to detect ransomware early and relies on a single online backup system.",
+    "marks": 15,
+    "model_answer": "Improve endpoint, identity, and network monitoring; define alert triage and escalation; segment critical systems; deploy MFA and least privilege; add offline or immutable backups with separated credentials; test restores against RTO/RPO; exercise incident roles; track corrective actions."
+  }
+]

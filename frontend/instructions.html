@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Instructions · AssessHub</title>
+  <link rel="icon" href="assets/img/logo.png">
+  <link rel="stylesheet" href="assets/css/theme.css">
+  <link rel="stylesheet" href="assets/css/effects.css">
+  <script type="module" src="assets/js/theme.js"></script>
+  <script type="module" src="assets/js/effects.js"></script>
+  <script type="module" src="assets/js/audio.js"></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="index.html"><img src="assets/img/logo.png" alt="OpenDefenders Technologies"></a>
+      <div class="header-actions">
+        <button class="icon-btn" type="button" data-theme-toggle aria-label="Toggle theme"></button>
+        <button class="icon-btn" type="button" data-sound-toggle aria-pressed="true"></button>
+        <button class="icon-btn" type="button" data-tick-toggle aria-pressed="true"></button>
+        <button class="icon-btn" type="button" data-effects-toggle aria-pressed="true"></button>
+      </div>
+    </div>
+  </header>
+
+  <main class="page container narrow" style="padding-top:2rem">
+    <span class="badge">Step 2 of 3</span>
+    <h1 style="font-size:clamp(1.6rem,3vw,2.1rem);margin:.6rem 0 .3rem" id="test-name">Instructions</h1>
+    <p id="intro" class="muted">Read every rule. Your session is monitored and timed by the server.</p>
+
+    <div class="grid two" style="margin-bottom:1rem" id="section-cards"></div>
+
+    <section class="card" aria-labelledby="rules-heading">
+      <h2 id="rules-heading" style="font-size:1.2rem">Before you start, please read carefully</h2>
+      <div id="rules" class="rules"><div class="skeleton" style="width:80%"></div><div class="skeleton" style="width:60%;margin-top:.6rem"></div></div>
+
+      <div class="card flat" style="background:color-mix(in srgb, var(--amber) 8%, transparent);border-color:color-mix(in srgb, var(--amber) 35%, transparent);margin-top:1.2rem;padding:1rem">
+        <strong>Monitoring disclosure.</strong>
+        <span class="small">This assessment is monitored. We log tab switches, window focus changes, fullscreen exits and copy/cut/paste/right-click attempts with timestamps, and the administrator can review them. We do not record keystrokes, clipboard contents, your screen, camera or microphone.</span>
+      </div>
+
+      <p class="small muted" style="margin-top:1rem">Total time depends on your pace: the maximum if every timer runs to the end is <strong id="max-duration">—</strong>. There is no pause and no going back.</p>
+
+      <hr class="divider">
+
+      <label class="check" for="consent">
+        <input type="checkbox" id="consent">
+        <span><strong>I understand and agree.</strong><br><span class="small muted">I have read the rules, I accept the monitoring described above, and I am ready to begin.</span></span>
+      </label>
+
+      <div class="row between" style="margin-top:1.2rem">
+        <div class="row" style="gap:.8rem">
+          <button class="btn secondary sm" type="button" id="sound-check">🔔 Play sound check</button>
+          <label class="small muted" style="display:flex;align-items:center;gap:.45rem">Volume
+            <input type="range" data-volume min="0" max="1" step="0.05" style="width:100px" aria-label="Master volume">
+          </label>
+        </div>
+        <button class="btn" type="button" id="start-btn" disabled>Start test →</button>
+      </div>
+      <p class="field-error hide" id="form-error" role="alert"></p>
+      <p class="tiny muted" style="margin-top:1rem">The moment you press Start the timer begins. Do not refresh, reload or close the exam page.</p>
+    </section>
+  </main>
+
+  <script type="module" src="assets/js/pages/instructions.js"></script>
+</body>
+</html>

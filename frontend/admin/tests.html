@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tests · AssessHub admin</title>
+  <meta name="robots" content="noindex">
+  <link rel="icon" href="../assets/img/logo.png">
+  <link rel="stylesheet" href="../assets/css/theme.css">
+  <link rel="stylesheet" href="../assets/css/effects.css">
+  <link rel="stylesheet" href="../assets/css/admin.css">
+  <script type="module" src="../assets/js/theme.js"></script>
+  <script type="module" src="../assets/js/effects.js"></script>
+  <script type="module" src="../assets/js/audio.js"></script>
+</head>
+<body>
+  <div id="admin-header"></div>
+  <main class="page container" id="page-content">
+    <div class="page-head">
+      <div>
+        <h1>Tests</h1>
+        <p class="small muted">Create, publish and duplicate assessments. Sections and questions live inside each test.</p>
+      </div>
+      <button class="btn" type="button" id="new-test-btn">+ New test</button>
+    </div>
+    <div id="tests" class="grid tests">
+      <div class="card"><div class="skeleton" style="width:55%"></div><div class="skeleton" style="margin-top:.7rem;width:80%"></div></div>
+    </div>
+  </main>
+
+  <div class="modal-backdrop" id="new-test-modal" role="dialog" aria-modal="true" aria-labelledby="new-test-title">
+    <div class="modal">
+      <div class="row between" style="align-items:flex-start">
+        <h3 id="new-test-title" style="margin:0">New test</h3>
+        <button class="icon-btn" type="button" id="new-test-close" aria-label="Close">✕</button>
+      </div>
+      <p class="small muted">It starts as a draft. Add sections and questions before publishing.</p>
+      <form id="new-test-form">
+        <div class="field">
+          <label for="test-name">Name</label>
+          <input type="text" id="test-name" maxlength="160" required placeholder="e.g. Incident Response Basics">
+        </div>
+        <div class="field">
+          <label for="test-description">Description</label>
+          <textarea id="test-description" maxlength="2000" style="min-height:90px" placeholder="One or two lines shown to candidates."></textarea>
+        </div>
+        <p class="field-error hide" id="new-test-error" role="alert"></p>
+        <div class="btn-row" style="justify-content:flex-end">
+          <button class="btn ghost" type="button" id="new-test-cancel">Cancel</button>
+          <button class="btn" type="submit">Create draft</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script type="module" src="../assets/js/pages/admin-tests.js"></script>
+</body>
+</html>

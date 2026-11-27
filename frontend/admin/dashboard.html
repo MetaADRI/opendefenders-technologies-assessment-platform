@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dashboard · AssessHub admin</title>
+  <meta name="robots" content="noindex">
+  <link rel="icon" href="../assets/img/logo.png">
+  <link rel="stylesheet" href="../assets/css/theme.css">
+  <link rel="stylesheet" href="../assets/css/effects.css">
+  <link rel="stylesheet" href="../assets/css/admin.css">
+  <script type="module" src="../assets/js/theme.js"></script>
+  <script type="module" src="../assets/js/effects.js"></script>
+  <script type="module" src="../assets/js/audio.js"></script>
+</head>
+<body>
+  <div id="admin-header"></div>
+  <main class="page container" id="page-content">
+    <div class="page-head">
+      <div>
+        <span class="badge"><span class="dot"></span>Live</span>
+        <h1>Control room</h1>
+        <p class="small muted">Access requests and live attempts refresh every 3 seconds.</p>
+      </div>
+      <div class="row">
+        <span class="badge grey" id="conn">Connecting…</span>
+        <a class="btn secondary sm" href="tests.html">Manage tests</a>
+      </div>
+    </div>
+
+    <div class="banner-flash hide" id="new-banner" role="status">
+      <strong>New access request.</strong><span id="banner-text"></span>
+    </div>
+
+    <div class="stat-grid" id="stats" style="margin-bottom:1rem"></div>
+
+    <section class="card section-card">
+      <div class="card-head">
+        <div class="row"><h2>Pending access requests</h2><span class="badge amber" id="pending-count">0</span></div>
+        <span class="small muted">Approve to let a candidate continue to their details.</span>
+      </div>
+      <div id="pending"><div class="empty-sm">Loading…</div></div>
+    </section>
+
+    <section class="card section-card">
+      <div class="card-head">
+        <div class="row"><h2>Attempts in play</h2><span class="badge grey" id="live-count">0</span></div>
+        <span class="small muted">Heartbeat every 10 seconds. Flagged rows need a look.</span>
+      </div>
+      <div id="live"><div class="empty-sm">Loading…</div></div>
+    </section>
+  </main>
+
+  <script type="module" src="../assets/js/pages/admin-dashboard.js"></script>
+</body>
+</html>
