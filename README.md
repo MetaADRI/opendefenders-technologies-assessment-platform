@@ -160,7 +160,7 @@ Either use the blueprint (`render.yaml` at the repo root: **New → Blueprint**)
 - Build: `npm ci`
 - Start: `node src/server.js`
 - Health check: `/api/health`
-- Environment: `NODE_ENV=production`, `DATABASE_URL`, `JWT_SECRET`, `ADMIN_EMAIL`, `ADMIN_PASSWORD_HASH`, `FRONTEND_ORIGIN`, `TRUST_PROXY=true`; optional `GRADE_BANDS`, `CANDIDATE_SESSION_HOURS`, `RECOVERY_TTL_MINUTES`
+- Environment: `NODE_ENV=production`, `DATABASE_URL`, `JWT_SECRET`, `ADMIN_EMAIL`, `ADMIN_PASSWORD_HASH`, `FRONTEND_ORIGIN`, `TRUST_PROXY=true`; optional `GRADE_BANDS`, `CANDIDATE_SESSION_HOURS`, `RECOVERY_TTL_MINUTES`, `ADMIN_SESSION_HOURS`, `ADMIN_IDLE_MINUTES`, `ADMIN_MFA_CHALLENGE_MINUTES`
 
 Generate `ADMIN_PASSWORD_HASH` locally with `npm run hash-password -- "…"` and paste the printed value (including the `$2…` prefix).
 
@@ -185,6 +185,8 @@ Free Render instances sleep. Before an exam, open `/api/health` a few minutes ea
 
 - [ ] `/api/health` is OK and `database: "up"`.
 - [ ] Admin login works; the email matches `ADMIN_EMAIL`.
+- [ ] First admin sign-in shows the QR enrollment, Google Authenticator scans it, and the 6-digit code confirms.
+- [ ] A second device can sign in with password plus the current 6-digit code.
 - [ ] Seed ran; both tests exist.
 - [ ] Publish a test and open the site as a candidate.
 - [ ] CORS allows the site and rejects anything else.
@@ -202,7 +204,8 @@ The exam page logs only: tab hidden/visible and time away, window blur/focus, fu
 - Tab/window detection can produce false alarms (notifications, OS pop-ups). Review the log before deciding.
 - An internet drop followed by a reload still triggers the refresh lock. The admin can allow a rewrite, which creates a new attempt and keeps the old one for audit.
 - Free hosting tiers cold-start. Warm the API and do a full dry run before the exam.
-- `npm test` runs unit tests plus API integration suites against an embedded Postgres (PGlite, dev-only): real migrations, the candidate flow, deadline grace and expiry, the essay limit, the refresh lock and rewrite, MCQ scoring, marking, candidate accounts/claiming/recovery/linking, claim codes, anonymous leaderboard, review requests, result release and the CSV export. Neon/Render hosting itself is not exercised, so still do a dry run in the deployed environment.
+- Admin TOTP secrets are encrypted with a key derived from `JWT_SECRET`; changing `JWT_SECRET` invalidates the stored secret and requires clearing the `admin_mfa` row for re-enrollment.
+- `npm test` runs unit tests plus API integration suites against an embedded Postgres (PGlite, dev-only): real migrations, the candidate flow, deadline grace and expiry, the essay limit, the refresh lock and rewrite, MCQ scoring, marking, candidate accounts/claiming/recovery/linking, claim codes, anonymous leaderboard, review requests, result release, admin TOTP enrollment/verification/idle timeout and the CSV export. Neon/Render hosting itself is not exercised, so still do a dry run in the deployed environment.
 - Accounts are for retrieving and protecting results, not for forcing registration. A lost attempt token cannot be recovered by name; an admin must verify identity and issue a claim code or link the submitted attempt.
 - `normalise-ransomware-marks.sql` is opt-in and only for databases seeded with the older 2/15-mark values. It is not a migration and must be reviewed before use.
 
@@ -229,6 +232,10 @@ Candidate:
 
 Admin:
 
+- [ ] First sign-in enrols Google Authenticator with a scannable QR code and manual setup key.
+- [ ] Subsequent sign-ins require a 6-digit code that refreshes every 30 seconds.
+- [ ] Leaving the admin dashboard idle for 20 minutes signs it out and requires password plus a fresh code; background polling does not extend the session, but clicks/keys do.
+- [ ] Sign out revokes the admin session server-side.
 - [ ] Create, rename, publish, duplicate and archive a test.
 - [ ] Sections save and the computed maximum duration updates.
 - [ ] Add/edit/delete/reorder questions; CSV and JSON import preview then commit.

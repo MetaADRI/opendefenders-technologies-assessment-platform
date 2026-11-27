@@ -104,10 +104,12 @@ before(async () => {
     .replace(/create extension[^;]+;/i, '');
   const accounts = await readFile(path.join(REPO, 'db/003_accounts_and_results.sql'), 'utf8');
   const reviews = await readFile(path.join(REPO, 'db/004_claim_codes_and_reviews.sql'), 'utf8');
+  const mfa = await readFile(path.join(REPO, 'db/005_admin_mfa.sql'), 'utf8');
   const dir = await mkdtemp(path.join(tmpdir(), 'assesshub-accounts-'));
   await writeFile(path.join(dir, '001_init.sql'), init);
   await writeFile(path.join(dir, '003_accounts_and_results.sql'), accounts);
   await writeFile(path.join(dir, '004_claim_codes_and_reviews.sql'), reviews);
+  await writeFile(path.join(dir, '005_admin_mfa.sql'), mfa);
 
   const { config } = await import('../src/config.js');
   config.migrationsDir = dir;
@@ -134,11 +136,24 @@ before(async () => {
   await once(server, 'listening');
   base = `http://127.0.0.1:${server.address().port}`;
 
+  const { totpCode } = await import('../src/lib/totp.js');
   const login = await api('/api/admin/login', {
     method: 'POST', body: { email: 'admin@test.local', password: 'secret123' },
   });
-  assert.equal(login.status, 200);
-  adminToken = login.data.token;
+  assert.equal(login.status, 200, JSON.stringify(login.data));
+  const enrollment = await api('/api/admin/totp/enroll/start', {
+    method: 'POST', body: { challenge: login.data.mfa_token },
+  });
+  assert.equal(enrollment.status, 200, JSON.stringify(enrollment.data));
+  const confirm = await api('/api/admin/totp/enroll/confirm', {
+    method: 'POST',
+    body: {
+      challenge: login.data.mfa_token,
+      code: totpCode(enrollment.data.secret, Math.floor(Date.now() / 30_000)),
+    },
+  });
+  assert.equal(confirm.status, 200, JSON.stringify(confirm.data));
+  adminToken = confirm.data.token;
 
   const created = await api('/api/admin/tests', {
     method: 'POST', admin: adminToken, body: { name: 'Accounts Test', description: 'integration' },

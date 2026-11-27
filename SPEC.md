@@ -48,7 +48,7 @@ The candidate receives a random UUID `attempt_id` and a secret `attempt_token` w
 
 ### 3.2 Admin flow
 
-`admin/login.html`, `admin/dashboard.html` (counters, pending requests with Approve/Deny, live attempts, chime and flash on new requests, 3 s polling), `admin/tests.html`, `admin/test-edit.html`, `admin/attempts.html`, `admin/attempt-detail.html`. All require a JWT (8 h).
+`admin/login.html`, `admin/dashboard.html` (counters, pending requests with Approve/Deny, live attempts, chime and flash on new requests, 3 s polling), `admin/tests.html`, `admin/test-edit.html`, `admin/attempts.html`, `admin/attempt-detail.html`. All require a JWT (8 h) plus a database-backed admin session that closes after 20 idle minutes. Sign-in requires a password and a TOTP code from Google Authenticator; the first successful password sign-in shows QR enrollment.
 
 ## 4. Attempt status model
 
@@ -164,7 +164,7 @@ Text selection/copy on question text, paste/drop/cut into answer fields, right-c
 
 ## 11. Database
 
-`db/001_init.sql` creates: `tests`, `sections`, `questions`, `options`, `attempts`, `attempt_questions`, `answers`, `proctor_events`, `admin_audit`, with the UUID/timestamp fields and indexes from the original brief. `db/003_accounts_and_results.sql` adds candidate accounts/sessions/tokens, attempt linking, release remarks, stored grades and `answers.max_marks`. `db/004_claim_codes_and_reviews.sql` adds hashed one-time claim codes and per-question/whole-result review requests. Migrations are idempotent and run on server start, recorded in `schema_migrations`. `normalise-ransomware-marks.sql` is an opt-in data repair outside `db/` and is never applied automatically.
+`db/001_init.sql` creates: `tests`, `sections`, `questions`, `options`, `attempts`, `attempt_questions`, `answers`, `proctor_events`, `admin_audit`, with the UUID/timestamp fields and indexes from the original brief. `db/003_accounts_and_results.sql` adds candidate accounts/sessions/tokens, attempt linking, release remarks, stored grades and `answers.max_marks`. `db/004_claim_codes_and_reviews.sql` adds hashed one-time claim codes and per-question/whole-result review requests. `db/005_admin_mfa.sql` adds admin TOTP secrets, short-lived one-time MFA challenges and revoked/idle-aware admin sessions. Migrations are idempotent and run on server start, recorded in `schema_migrations`. `normalise-ransomware-marks.sql` is an opt-in data repair outside `db/` and is never applied automatically.
 
 ## 12. API outline (JSON, `/api`)
 
@@ -191,7 +191,9 @@ Text selection/copy on question text, paste/drop/cut into answer fields, right-c
 
 **Admin (JWT bearer)**
 
-- `POST /admin/login`, `GET /admin/overview`, `GET /admin/me`
+- `POST /admin/login` → password accepted: returns either `mfa_token` for verification or `enrollment_required` plus `mfa_token` for first setup
+- `POST /admin/totp/enroll/start`, `/admin/totp/enroll/confirm`, `/admin/totp/verify`, `POST /admin/logout`
+- `GET /admin/overview`, `GET /admin/me`
 - Tests: list/create/read/update, publish, duplicate, sections bulk update, question CRUD + reorder, import preview/commit
 - `GET /admin/requests`, approve, deny
 - Attempts: list with filters, detail, events, cancel, allow-rewrite, delete, release/withdraw with remarks, mark answer, link to candidate, export CSV, issue claim code by email
@@ -208,7 +210,7 @@ Validation happens before saving; the admin sees a preview with row-level errors
 
 ## 14. Security and privacy
 
-- bcrypt admin password from `ADMIN_PASSWORD_HASH`; rate-limited login; JWT HS256, 8 h.
+- bcrypt admin password from `ADMIN_PASSWORD_HASH`; rate-limited login; JWT HS256, 8 h; mandatory TOTP (6 digits, SHA-1, 30 s period, ±1 step), encrypted at rest with a key derived from `JWT_SECRET`; one-time hashed MFA challenges; database-backed sessions revoked on logout and idle after 20 minutes, refreshed only by explicit user activity sent to `/admin/activity`.
 - Candidate tokens: 32 random bytes, only the hash stored, constant-time comparison.
 - Candidate accounts: bcrypt passwords (minimum 12 characters), 32-byte session tokens stored only as hashes, rotating one-time recovery codes with a 30-minute default TTL. Issuing a new recovery code invalidates earlier codes; confirming one revokes all existing sessions. Claim codes are one-time, hashed at rest, TTL-bound and only link submitted/expired attempts with the same verified email.
 - Parameterised SQL only; every body validated with zod; output escaped (no user data in `innerHTML` unescaped).

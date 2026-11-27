@@ -1,11 +1,19 @@
 import { Router } from 'express';
 import rateLimit from 'express-rate-limit';
 import bcrypt from 'bcryptjs';
+import QRCode from 'qrcode';
 import { z } from 'zod';
 import { config } from '../config.js';
 import { ah, ApiError } from '../lib/http.js';
-import { signAdminToken, requireAdmin } from '../middleware/auth.js';
+import { signAdminToken, requireAdmin, issueAdminSession } from '../middleware/auth.js';
 import { generateToken, hashToken } from '../lib/crypto.js';
+import {
+  buildOtpAuthUri,
+  decryptTotpSecret,
+  encryptTotpSecret,
+  generateTotpSecret,
+  verifyTotpCode,
+} from '../lib/totp.js';
 import { parseImportData } from '../lib/import.js';
 import { recomputeScores } from '../services/scoring.js';
 import { computeMaxDuration } from '../lib/rules.js';
@@ -46,6 +54,83 @@ function audit(db, action, attemptId = null, meta = {}) {
     [action, attemptId, JSON.stringify(meta)]);
 }
 
+const challengeSchema = z.object({ challenge: z.string().min(20).max(200) });
+const totpSchema = challengeSchema.extend({ code: z.string().regex(/^\d{6}$/) });
+
+function idleMinutes() {
+  return Number.isFinite(config.adminIdleMinutes) && config.adminIdleMinutes > 0
+    ? config.adminIdleMinutes : 20;
+}
+
+function mfaChallengeMinutes() {
+  return Number.isFinite(config.adminMfaChallengeMinutes) && config.adminMfaChallengeMinutes > 0
+    ? config.adminMfaChallengeMinutes : 5;
+}
+
+async function createMfaChallenge(db, email, purpose, secret = null) {
+  const challenge = generateToken();
+  const ciphertext = secret ? encryptTotpSecret(secret) : null;
+  if (purpose === 'enroll') {
+    await db.query(
+      `update admin_mfa_challenges
+          set used_at = now()
+        where email = $1 and purpose = 'enroll' and used_at is null`,
+      [email],
+    );
+  }
+  await db.query(
+    `insert into admin_mfa_challenges (token_hash, email, purpose, secret_ciphertext, expires_at)
+     values ($1, $2, $3, $4, now() + ($5::numeric * interval '1 minute'))`,
+    [hashToken(challenge), email, purpose, ciphertext, mfaChallengeMinutes()],
+  );
+  return challenge;
+}
+
+async function loadMfaChallenge(db, challenge, purpose) {
+  const { rows } = await db.query(
+    `select email, purpose, secret_ciphertext
+       from admin_mfa_challenges
+      where token_hash = $1 and purpose = $2 and used_at is null and expires_at > now()`,
+    [hashToken(challenge), purpose],
+  );
+  return rows[0] || null;
+}
+
+async function consumeMfaChallenge(db, challenge, purpose) {
+  const { rows } = await db.query(
+    `update admin_mfa_challenges
+        set used_at = now()
+      where token_hash = $1 and purpose = $2 and used_at is null and expires_at > now()
+      returning email`,
+    [hashToken(challenge), purpose],
+  );
+  return rows[0] || null;
+}
+
+async function qrDataUrl(uri) {
+  const svg = await QRCode.toString(uri, {
+    type: 'svg',
+    margin: 2,
+    width: 260,
+    errorCorrectionLevel: 'M',
+    color: { dark: '#14283d', light: '#ffffff' },
+  });
+  return `data:image/svg+xml;base64,${Buffer.from(svg).toString('base64')}`;
+}
+
+async function finishAdminLogin(db, res, email) {
+  const token = signAdminToken(email);
+  await issueAdminSession(db, email, token);
+  await audit(db, 'admin_session_issued', null, { email, mfa: true });
+  return res.json({
+    token,
+    email,
+    expires_in: (Number.isFinite(config.adminSessionHours) && config.adminSessionHours > 0
+      ? config.adminSessionHours : 8) * 3600,
+    idle_timeout_seconds: idleMinutes() * 60,
+  });
+}
+
 const csvCell = (v) => {
   let s = v == null ? '' : String(v);
   // Prevent spreadsheet formula injection from candidate-supplied text.
@@ -64,18 +149,144 @@ export function adminRouter(db) {
     message: { error: 'Too many login attempts. Try again later.' },
   });
 
+  const mfaLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    limit: 12,
+    standardHeaders: true,
+    legacyHeaders: false,
+    message: { error: 'Too many verification attempts. Try again later.' },
+  });
+
   router.post('/admin/login', loginLimiter, ah(async (req, res) => {
     const body = z.object({ email: z.string().email(), password: z.string().min(1).max(200) }).parse(req.body);
     const emailOk = body.email.toLowerCase() === config.adminEmail;
     const passOk = config.adminPasswordHash ? await bcrypt.compare(body.password, config.adminPasswordHash) : false;
-    if (!emailOk || !passOk) throw new ApiError(401, 'Incorrect email or password.');
-    const token = signAdminToken(config.adminEmail);
-    res.json({ token, email: config.adminEmail, expires_in: 8 * 3600 });
+    if (!emailOk || !passOk) {
+      await audit(db, 'admin_login_failed', null, { email: body.email.toLowerCase() });
+      throw new ApiError(401, 'Incorrect email or password.');
+    }
+    await audit(db, 'admin_password_verified', null, { email: config.adminEmail });
+
+    const existing = await db.query('select email from admin_mfa where email = $1', [config.adminEmail]);
+    if (existing.rows[0]) {
+      const challenge = await createMfaChallenge(db, config.adminEmail, 'verify');
+      return res.json({
+        mfa_required: true,
+        mfa_token: challenge,
+        email: config.adminEmail,
+        idle_timeout_seconds: idleMinutes() * 60,
+      });
+    }
+
+    const secret = generateTotpSecret();
+    const challenge = await createMfaChallenge(db, config.adminEmail, 'enroll', secret);
+    return res.json({
+      enrollment_required: true,
+      mfa_token: challenge,
+      email: config.adminEmail,
+      idle_timeout_seconds: idleMinutes() * 60,
+    });
   }));
 
-  router.use('/admin', requireAdmin);
+  router.post('/admin/totp/enroll/start', mfaLimiter, ah(async (req, res) => {
+    const body = challengeSchema.parse(req.body);
+    const challenge = await loadMfaChallenge(db, body.challenge, 'enroll');
+    if (!challenge) throw new ApiError(401, 'Enrollment session expired. Sign in again.');
+    const secret = decryptTotpSecret(challenge.secret_ciphertext);
+    const otpauthUri = buildOtpAuthUri(secret, challenge.email);
+    return res.json({
+      email: challenge.email,
+      secret,
+      otpauth_uri: otpauthUri,
+      qr_data_url: await qrDataUrl(otpauthUri),
+      period_seconds: 30,
+    });
+  }));
 
-  router.get('/admin/me', (req, res) => res.json({ email: req.admin.sub }));
+  router.post('/admin/totp/enroll/confirm', mfaLimiter, ah(async (req, res) => {
+    const body = totpSchema.parse(req.body);
+    const challenge = await loadMfaChallenge(db, body.challenge, 'enroll');
+    if (!challenge) throw new ApiError(401, 'Enrollment session expired. Sign in again.');
+    const enrolled = await db.query('select 1 from admin_mfa where email = $1', [challenge.email]);
+    if (enrolled.rows[0]) throw new ApiError(409, 'Authenticator already configured. Sign in again.');
+    const secret = decryptTotpSecret(challenge.secret_ciphertext);
+    const counter = verifyTotpCode(body.code, secret, 0);
+    if (counter === null) {
+      await audit(db, 'admin_totp_failed', null, { email: challenge.email, stage: 'enroll' });
+      throw new ApiError(401, 'Invalid authenticator code.');
+    }
+    const consumed = await consumeMfaChallenge(db, body.challenge, 'enroll');
+    if (!consumed) throw new ApiError(409, 'Enrollment already completed. Sign in again.');
+    await db.query(
+      `update admin_mfa_challenges
+          set used_at = now()
+        where email = $1 and purpose = 'enroll' and used_at is null and token_hash <> $2`,
+      [consumed.email, hashToken(body.challenge)],
+    );
+    const inserted = await db.query(
+      `insert into admin_mfa (email, secret_ciphertext, last_counter, confirmed_at, updated_at)
+       values ($1, $2, $3, now(), now())
+       on conflict (email) do nothing
+       returning email`,
+      [consumed.email, encryptTotpSecret(secret), counter],
+    );
+    if (!inserted.rows[0]) throw new ApiError(409, 'Authenticator already configured. Sign in again.');
+    await audit(db, 'admin_totp_enrolled', null, { email: consumed.email });
+    return finishAdminLogin(db, res, consumed.email);
+  }));
+
+  router.post('/admin/totp/verify', mfaLimiter, ah(async (req, res) => {
+    const body = totpSchema.parse(req.body);
+    const challenge = await loadMfaChallenge(db, body.challenge, 'verify');
+    if (!challenge) throw new ApiError(401, 'Verification session expired. Sign in again.');
+    const { rows } = await db.query(
+      'select secret_ciphertext, last_counter from admin_mfa where email = $1',
+      [challenge.email],
+    );
+    if (!rows[0]) throw new ApiError(401, 'Authenticator not configured. Sign in again.');
+    const counter = verifyTotpCode(body.code, decryptTotpSecret(rows[0].secret_ciphertext), rows[0].last_counter);
+    if (counter === null) {
+      await audit(db, 'admin_totp_failed', null, { email: challenge.email, stage: 'verify' });
+      throw new ApiError(401, 'Invalid authenticator code.');
+    }
+    const consumed = await consumeMfaChallenge(db, body.challenge, 'verify');
+    if (!consumed) throw new ApiError(409, 'Verification already completed. Sign in again.');
+    const updated = await db.query(
+      `update admin_mfa set last_counter = $2, updated_at = now()
+        where email = $1 and last_counter < $2
+        returning email`,
+      [consumed.email, counter],
+    );
+    if (!updated.rows[0]) throw new ApiError(401, 'Invalid authenticator code.');
+    await audit(db, 'admin_totp_verified', null, { email: consumed.email });
+    return finishAdminLogin(db, res, consumed.email);
+  }));
+
+  router.use('/admin', requireAdmin(db));
+
+  router.get('/admin/me', (req, res) => res.json({
+    email: req.admin.sub,
+    idle_timeout_seconds: idleMinutes() * 60,
+  }));
+
+  router.post('/admin/activity', ah(async (req, res) => {
+    await db.query(
+      `update admin_sessions
+          set last_activity_at = now()
+        where token_hash = $1 and revoked_at is null and expires_at > now()`,
+      [hashToken(req.adminToken)],
+    );
+    return res.json({ ok: true, idle_timeout_seconds: idleMinutes() * 60 });
+  }));
+
+  router.post('/admin/logout', ah(async (req, res) => {
+    await db.query(
+      'update admin_sessions set revoked_at = now() where token_hash = $1 and revoked_at is null',
+      [hashToken(req.adminToken)],
+    );
+    await audit(db, 'admin_logout', null, { email: req.admin.sub });
+    return res.json({ ok: true });
+  }));
 
   // ---------------- overview ----------------
   router.get('/admin/overview', ah(async (_req, res) => {

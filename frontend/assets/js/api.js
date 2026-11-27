@@ -6,6 +6,8 @@ const ATTEMPT_ID = 'assesshub_attempt_id';
 const ATTEMPT_TOKEN = 'assesshub_attempt_token';
 const ADMIN_TOKEN = 'assesshub_admin_token';
 const ADMIN_EMAIL = 'assesshub_admin_email';
+const ADMIN_LAST_ACTIVITY = 'assesshub_admin_last_activity';
+const ADMIN_IDLE_SECONDS = 'assesshub_admin_idle_seconds';
 const CANDIDATE_TOKEN = 'assesshub_candidate_token';
 
 export function saveAttempt(attemptId, token) {
@@ -42,14 +44,45 @@ export function adminSession() {
   };
 }
 
-export function saveAdminSession(token, email) {
+export function saveAdminSession(token, email, idleTimeoutSeconds) {
   localStorage.setItem(ADMIN_TOKEN, token);
   localStorage.setItem(ADMIN_EMAIL, email || '');
+  if (Number.isFinite(idleTimeoutSeconds) && idleTimeoutSeconds > 0) {
+    localStorage.setItem(ADMIN_IDLE_SECONDS, String(Math.round(idleTimeoutSeconds)));
+  }
+  touchAdminActivity();
+}
+
+export function touchAdminActivity() {
+  localStorage.setItem(ADMIN_LAST_ACTIVITY, String(Date.now()));
+}
+
+export function adminLastActivity() {
+  const value = Number(localStorage.getItem(ADMIN_LAST_ACTIVITY));
+  return Number.isFinite(value) && value > 0 ? value : Date.now();
+}
+
+export function adminIdleSeconds() {
+  const value = Number(localStorage.getItem(ADMIN_IDLE_SECONDS));
+  return Number.isFinite(value) && value > 0 ? value : 1200;
+}
+
+export function saveAdminIdleTimeout(seconds) {
+  if (Number.isFinite(seconds) && seconds > 0) {
+    localStorage.setItem(ADMIN_IDLE_SECONDS, String(Math.round(seconds)));
+  }
+}
+
+export function adminTimeoutUrl() {
+  const params = new URLSearchParams({ timeout: '1', idle: String(adminIdleSeconds()) });
+  return `login.html?${params.toString()}`;
 }
 
 export function clearAdminSession() {
   localStorage.removeItem(ADMIN_TOKEN);
   localStorage.removeItem(ADMIN_EMAIL);
+  localStorage.removeItem(ADMIN_LAST_ACTIVITY);
+  localStorage.removeItem(ADMIN_IDLE_SECONDS);
 }
 
 export function requireAdmin() {
@@ -118,8 +151,38 @@ export function candidateApi(session, path, opts = {}) {
   return api(`/api/attempts/${session.id}${path}`, { ...opts, token: session.token });
 }
 
-export function adminApi(path, opts = {}) {
-  return api(`/api${path}`, { ...opts, admin: requireAdmin() });
+export async function adminApi(path, opts = {}) {
+  const token = requireAdmin();
+  try {
+    return await api(`/api${path}`, { ...opts, admin: token });
+  } catch (err) {
+    if (err.status === 401) {
+      const timeoutUrl = adminTimeoutUrl();
+      clearAdminSession();
+      location.replace(timeoutUrl);
+    }
+    throw err;
+  }
+}
+
+export async function adminFetch(path, opts = {}) {
+  const token = requireAdmin();
+  const headers = { ...(opts.headers || {}), Authorization: `Bearer ${token}` };
+  let res;
+  try {
+    res = await fetch(`${API_BASE}/api${path}`, { ...opts, headers });
+  } catch {
+    const err = new Error('Cannot reach the server. Check your connection and try again.');
+    err.offline = true;
+    throw err;
+  }
+  if (res.status === 401) {
+    const timeoutUrl = adminTimeoutUrl();
+    clearAdminSession();
+    location.replace(timeoutUrl);
+    throw new Error('Session expired');
+  }
+  return res;
 }
 
 export function accountApi(path, opts = {}) {

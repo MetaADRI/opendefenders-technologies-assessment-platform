@@ -1,4 +1,4 @@
-import { API_BASE, adminApi, adminSession, escapeHtml, formatDate, toast } from '../api.js';
+import { adminApi, adminFetch, escapeHtml, formatDate, toast } from '../api.js';
 import { initAdminPage, statusBadge } from '../admin-shared.js';
 
 await initAdminPage('attempts');
@@ -65,10 +65,7 @@ async function loadAttempts() {
 
 document.getElementById('export-btn').addEventListener('click', async () => {
   try {
-    const token = adminSession().token;
-    const res = await fetch(`${API_BASE}/api/admin/attempts/export.csv`, {
-      headers: { Authorization: `Bearer ${token}` },
-    });
+    const res = await adminFetch('/admin/attempts/export.csv');
     if (!res.ok) throw new Error('Export failed. Please sign in again.');
     const blob = await res.blob();
     const url = URL.createObjectURL(blob);

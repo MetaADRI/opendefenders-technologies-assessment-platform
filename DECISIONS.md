@@ -113,3 +113,9 @@ Databases seeded before the 1-mark change keep their original values. `normalise
 ## 28. Grade disputes are specific and visible on the attempt
 
 Released reports can request review of a whole result or one served question. Requests are stored with candidate/attempt/question context, appear in admin attempt detail, and carry a status plus candidate-facing response. Marking corrections remain separate admin actions so a dispute does not silently change a score.
+
+## 29. Admin sign-in is password plus TOTP, and sessions are idle-aware
+
+`ADMIN_EMAIL`/`ADMIN_PASSWORD_HASH` remain the only admin credentials. The first successful password sign-in generates an authenticator secret, shows a QR code/manual key, and requires a 6-digit confirmation code before any admin JWT is issued. Later sign-ins require password plus the current 6-digit code; the authenticator secret lives server-side, so the admin can sign in from another device with the admin URL and their code. TOTP uses SHA-1, six digits, a 30-second period and a one-step tolerance; the used counter is stored so a code cannot be replayed. Secrets are AES-256-GCM encrypted with a key derived from `JWT_SECRET`, and MFA challenges are high-entropy one-time tokens stored only as hashes.
+
+The JWT remains an 8-hour hard cap, but the database session closes after 20 idle minutes by default. Reading admin data — including dashboard polling — does not refresh the idle window; clicks, keystrokes and tab focus send a throttled `/admin/activity` ping that does. Logout revokes the session server-side. The frontend timer mirrors the server limit but is not authoritative. Changing `JWT_SECRET` invalidates stored TOTP secrets and requires clearing `admin_mfa` for re-enrollment.

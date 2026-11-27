@@ -4,21 +4,56 @@ import { generateToken, hashToken, tokensMatch } from '../lib/crypto.js';
 import { expireAttempt } from '../services/exam.js';
 
 export function signAdminToken(email) {
-  return jwt.sign({ sub: email, role: 'admin' }, config.jwtSecret, { expiresIn: '8h', algorithm: 'HS256' });
+  const hours = Number.isFinite(config.adminSessionHours) && config.adminSessionHours > 0
+    ? config.adminSessionHours : 8;
+  return jwt.sign({ sub: email, role: 'admin' }, config.jwtSecret, {
+    expiresIn: `${hours}h`,
+    algorithm: 'HS256',
+    jwtid: generateToken(),
+  });
 }
 
-export function requireAdmin(req, res, next) {
-  const header = req.headers.authorization || '';
-  const token = header.startsWith('Bearer ') ? header.slice(7) : '';
-  if (!token) return res.status(401).json({ error: 'Missing admin token' });
-  try {
-    const payload = jwt.verify(token, config.jwtSecret, { algorithms: ['HS256'] });
-    if (payload.role !== 'admin') throw new Error('wrong role');
-    req.admin = payload;
-    return next();
-  } catch {
-    return res.status(401).json({ error: 'Invalid or expired session' });
-  }
+export async function issueAdminSession(pool, email, token) {
+  const hours = Number.isFinite(config.adminSessionHours) && config.adminSessionHours > 0
+    ? config.adminSessionHours : 8;
+  await pool.query(
+    `insert into admin_sessions (token_hash, email, expires_at)
+     values ($1, $2, now() + ($3::numeric * interval '1 hour'))`,
+    [hashToken(token), email, hours],
+  );
+}
+
+export function requireAdmin(pool) {
+  return async (req, res, next) => {
+    const header = req.headers.authorization || '';
+    const token = header.startsWith('Bearer ') ? header.slice(7) : '';
+    if (!token) return res.status(401).json({ error: 'Missing admin token' });
+    let payload;
+    try {
+      payload = jwt.verify(token, config.jwtSecret, { algorithms: ['HS256'] });
+      if (payload.role !== 'admin') throw new Error('wrong role');
+    } catch {
+      return res.status(401).json({ error: 'Invalid or expired session' });
+    }
+    try {
+      const idleMinutes = Number.isFinite(config.adminIdleMinutes) && config.adminIdleMinutes > 0
+        ? config.adminIdleMinutes : 20;
+      const { rows } = await pool.query(
+        `select id
+           from admin_sessions
+          where token_hash = $1 and email = $2 and revoked_at is null and expires_at > now()
+            and last_activity_at > now() - ($3::numeric * interval '1 minute')`,
+        [hashToken(token), payload.sub, idleMinutes],
+      );
+      if (!rows[0]) return res.status(401).json({ error: 'Invalid or expired session' });
+      req.admin = payload;
+      req.adminSessionId = rows[0].id;
+      req.adminToken = token;
+      return next();
+    } catch (err) {
+      return next(err);
+    }
+  };
 }
 
 export async function issueCandidateSession(db, candidateId) {

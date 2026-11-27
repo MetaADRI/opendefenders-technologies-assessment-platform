@@ -8,6 +8,7 @@
   <link rel="icon" href="../assets/img/brand-mark.png">
   <link rel="stylesheet" href="../assets/css/theme.css">
   <link rel="stylesheet" href="../assets/css/effects.css">
+  <link rel="stylesheet" href="../assets/css/admin.css">
   <script type="module" src="../assets/js/theme.js"></script>
   <script type="module" src="../assets/js/effects.js"></script>
   <script type="module" src="../assets/js/audio.js"></script>
@@ -41,7 +42,30 @@
         <p class="field-error hide" id="login-error" role="alert"></p>
         <button class="btn block" type="submit" id="login-btn">Sign in</button>
       </form>
-      <p class="tiny muted" style="margin:1.2rem 0 0">Sessions expire after 8 hours. Login attempts are rate limited.</p>
+      <div class="mfa-panel hide" id="mfa-panel">
+        <div class="mfa-view hide" id="enroll-view">
+          <h2>Set up Google Authenticator</h2>
+          <p class="small muted">Scan this QR code with Google Authenticator, then enter the current 6-digit code.</p>
+          <div class="totp-qr-wrap"><img id="totp-qr" alt="Google Authenticator QR code"></div>
+          <p class="tiny muted">Can't scan? Use this setup key: <code id="totp-secret"></code></p>
+        </div>
+        <div class="mfa-view hide" id="verify-view">
+          <h2>Authenticator code</h2>
+          <p class="small muted">Enter the current 6-digit code from Google Authenticator to continue.</p>
+        </div>
+        <div class="totp-meter"><div class="totp-meter-fill" id="totp-meter-fill"></div></div>
+        <p class="tiny muted">Codes refresh every 30 seconds. <span id="totp-countdown">30s</span> remaining.</p>
+        <form id="mfa-form" novalidate>
+          <div class="field">
+            <label for="totp-code">6-digit code</label>
+            <input type="text" id="totp-code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]*" required>
+          </div>
+          <p class="field-error hide" id="mfa-error" role="alert"></p>
+          <button class="btn block" type="submit" id="mfa-btn">Verify and sign in</button>
+        </form>
+        <button class="link-btn block" type="button" id="mfa-back">Use a different password</button>
+      </div>
+      <p class="tiny muted" style="margin:1.2rem 0 0">Admin sessions close after a short period without activity. Login attempts are rate limited.</p>
     </div>
     <p class="center small" style="margin-top:1rem"><a href="../index.html"><span data-icon="arrow-left"></span> Back to the candidate site</a></p>
   </main>

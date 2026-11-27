@@ -1,4 +1,16 @@
-import { adminApi, clearAdminSession, requireAdmin, adminSession, escapeHtml } from './api.js';
+import {
+  adminApi,
+  api,
+  clearAdminSession,
+  requireAdmin,
+  adminSession,
+  adminLastActivity,
+  adminIdleSeconds,
+  saveAdminIdleTimeout,
+  adminTimeoutUrl,
+  touchAdminActivity,
+  escapeHtml,
+} from './api.js';
 import { refreshTheme } from './theme.js';
 import { refreshEffects } from './effects.js';
 import { refreshAudioButtons } from './audio.js';
@@ -10,8 +22,79 @@ const NAV = [
   ['candidates.html', 'Candidates', 'candidates'],
 ];
 
+let idleMs = adminIdleSeconds() * 1000;
+let idleTimer = null;
+let watchersInstalled = false;
+let lastActivityPingAt = 0;
+
+function stopIdleTimer() {
+  if (idleTimer) clearTimeout(idleTimer);
+  idleTimer = null;
+}
+
+async function performLogout(timedOut = false) {
+  stopIdleTimer();
+  const token = adminSession().token;
+  if (token) {
+    try {
+      await api('/api/admin/logout', { method: 'POST', admin: token });
+    } catch {}
+  }
+  const timeoutUrl = timedOut ? adminTimeoutUrl() : 'login.html';
+  clearAdminSession();
+  location.replace(timeoutUrl);
+}
+
+function resetIdleTimer() {
+  stopIdleTimer();
+  idleTimer = setTimeout(() => performLogout(true), idleMs);
+}
+
+async function pingServerActivity(force = false) {
+  if (!force && Date.now() - lastActivityPingAt < 30_000) return;
+  lastActivityPingAt = Date.now();
+  try {
+    await adminApi('/admin/activity', { method: 'POST' });
+  } catch {}
+}
+
+function markActivity(force = false) {
+  touchAdminActivity();
+  resetIdleTimer();
+  void pingServerActivity(force);
+}
+
+function installIdleWatcher() {
+  if (watchersInstalled) return;
+  watchersInstalled = true;
+  const events = ['pointerdown', 'keydown', 'scroll', 'wheel', 'touchstart', 'focusin'];
+  for (const event of events) document.addEventListener(event, () => markActivity(), { passive: true });
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) markActivity();
+  });
+  window.addEventListener('storage', (event) => {
+    if (event.key === 'assesshub_admin_idle_seconds' && event.newValue) {
+      const seconds = Number(event.newValue);
+      if (Number.isFinite(seconds) && seconds > 0) idleMs = seconds * 1000;
+      resetIdleTimer();
+      return;
+    }
+    if (event.key !== 'assesshub_admin_last_activity' || !event.newValue) return;
+    const elapsed = Date.now() - Number(event.newValue);
+    if (elapsed >= idleMs) performLogout(true);
+    else resetIdleTimer();
+  });
+}
+
 export async function initAdminPage(active) {
   requireAdmin();
+  if (Date.now() - adminLastActivity() >= idleMs) {
+    await performLogout(true);
+    throw new Error('Session expired');
+  }
+  installIdleWatcher();
+  resetIdleTimer();
+
   const host = document.getElementById('admin-header');
   if (host) {
     const name = adminSession().email || '';
@@ -20,23 +103,22 @@ export async function initAdminPage(active) {
     header.querySelector('#admin-nav').innerHTML = NAV.map(([href, label, key]) =>
       `<a href="${href}" class="${key === active ? 'active' : ''}" ${key === active ? 'aria-current="page"' : ''}>${label}</a>`).join('');
     header.querySelector('#admin-email').textContent = name;
-    header.querySelector('#logout').addEventListener('click', () => {
-      clearAdminSession();
-      location.replace('login.html');
-    });
+    header.querySelector('#logout').addEventListener('click', () => performLogout(false));
     refreshTheme();
     refreshEffects();
     refreshAudioButtons();
   }
+
   try {
-    await adminApi('/admin/me');
-  } catch (err) {
-    if (err.status === 401) {
-      clearAdminSession();
-      location.replace('login.html');
-      throw err;
+    const me = await adminApi('/admin/me');
+    if (me.idle_timeout_seconds > 0) {
+      idleMs = me.idle_timeout_seconds * 1000;
+      saveAdminIdleTimeout(me.idle_timeout_seconds);
     }
+  } catch (err) {
+    if (err.status === 401) throw err;
   }
+  markActivity(true);
 }
 
 export function adminHeader() {

@@ -21,6 +21,9 @@ export const config = {
   gradeBands: process.env.GRADE_BANDS || '',
   candidateSessionHours: Number(process.env.CANDIDATE_SESSION_HOURS || 12),
   recoveryTtlMinutes: Number(process.env.RECOVERY_TTL_MINUTES || 30),
+  adminSessionHours: Number(process.env.ADMIN_SESSION_HOURS || 8),
+  adminIdleMinutes: Number(process.env.ADMIN_IDLE_MINUTES || 20),
+  adminMfaChallengeMinutes: Number(process.env.ADMIN_MFA_CHALLENGE_MINUTES || 5),
 };
 
 export function assertProductionConfig() {
