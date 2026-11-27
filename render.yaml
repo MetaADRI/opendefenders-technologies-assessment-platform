@@ -3,9 +3,8 @@ services:
     name: assesshub-api
     runtime: node
     plan: free
-    rootDir: backend
-    buildCommand: npm ci
-    startCommand: node src/server.js
+    buildCommand: cd backend && npm ci
+    startCommand: cd backend && node src/server.js
     healthCheckPath: /api/health
     envVars:
       - key: NODE_ENV
